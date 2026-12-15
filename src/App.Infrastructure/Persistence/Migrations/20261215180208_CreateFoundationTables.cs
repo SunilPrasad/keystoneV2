@@ -55,7 +55,7 @@ namespace App.Infrastructure.Persistence.Migrations
                     id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()"),
                     name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
                     email = table.Column<string>(type: "character varying(320)", maxLength: 320, nullable: true),
-                    auth0id = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    auth0_id = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     last_login_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     joined_date = table.Column<DateOnly>(type: "date", nullable: false),
                     left_date = table.Column<DateOnly>(type: "date", nullable: true),
@@ -468,9 +468,9 @@ namespace App.Infrastructure.Persistence.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "ix_members_tenant_id_auth0id",
+                name: "ix_members_tenant_id_auth0_id",
                 table: "members",
-                columns: new[] { "tenant_id", "auth0id" },
+                columns: new[] { "tenant_id", "auth0_id" },
                 unique: true,
                 filter: "auth0_id is not null and deleted_at is null");
 

@@ -15,7 +15,7 @@ internal sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
                 "left_date is null or left_date >= joined_date"));
         builder.Property(member => member.Name).HasMaxLength(200);
         builder.Property(member => member.Email).HasMaxLength(320);
-        builder.Property(member => member.Auth0Id).HasMaxLength(200);
+        builder.Property(member => member.Auth0Id).HasColumnName("auth0_id").HasMaxLength(200);
 
         // AC-3.2: one login is at most one member per company. Finds the member on every request.
         builder.HasIndex(member => new { member.TenantId, member.Auth0Id })

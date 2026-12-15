@@ -12,6 +12,9 @@ internal sealed class SecurityGroupConfiguration : IEntityTypeConfiguration<Secu
         builder.ToTable("security_groups");
         builder.Property(group => group.Name).HasMaxLength(100);
 
+        // A group is an ordinary group unless the platform creates it as the Admin group.
+        builder.Property(group => group.IsSystem).HasDefaultValue(false);
+
         // AC-3.1
         builder.HasIndex(group => new { group.TenantId, group.Name })
             .IsUnique()

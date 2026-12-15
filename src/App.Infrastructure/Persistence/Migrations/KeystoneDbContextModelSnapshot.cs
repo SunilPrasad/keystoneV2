@@ -172,7 +172,7 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.Property<string>("Auth0Id")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
-                        .HasColumnName("auth0id");
+                        .HasColumnName("auth0_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -220,7 +220,7 @@ namespace App.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "Auth0Id")
                         .IsUnique()
-                        .HasDatabaseName("ix_members_tenant_id_auth0id")
+                        .HasDatabaseName("ix_members_tenant_id_auth0_id")
                         .HasFilter("auth0_id is not null and deleted_at is null");
 
                     b.HasIndex("TenantId", "CreatedBy")
@@ -243,7 +243,9 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnName("code");
 
                     b.Property<bool>("IsSensitive")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(false)
                         .HasColumnName("is_sensitive");
 
                     b.Property<string>("Name")
@@ -492,7 +494,9 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnName("deleted_by");
 
                     b.Property<bool>("IsSystem")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
+                        .HasDefaultValue(false)
                         .HasColumnName("is_system");
 
                     b.Property<string>("Name")

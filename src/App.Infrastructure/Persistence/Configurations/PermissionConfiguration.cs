@@ -13,6 +13,7 @@ internal sealed class PermissionConfiguration : IEntityTypeConfiguration<Permiss
         builder.HasKey(permission => permission.Code);
         builder.Property(permission => permission.Code).HasMaxLength(100);
         builder.Property(permission => permission.Name).HasMaxLength(200);
+        builder.Property(permission => permission.IsSensitive).HasDefaultValue(false);
 
         // The foundation actions (REQ-PLAT-001). Feature requirements add their own in later migrations.
         builder.HasData(
