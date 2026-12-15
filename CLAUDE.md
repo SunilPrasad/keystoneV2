@@ -17,4 +17,9 @@ Non-negotiable:
 
 Specs live in `/specs`; the glossary is `/specs/glossary.md`.
 
-Local tooling: .NET 10 SDK, EF Core 10 (`dotnet tool restore`, then `dotnet ef`). Database tests need either Docker (Testcontainers) or a PostgreSQL 16+ connection string in the `KEYSTONE_TEST_DB` environment variable.
+Local tooling: .NET 10 SDK, EF Core 10 (`dotnet tool restore`, then `dotnet ef`). Database tests need either Docker (Testcontainers, engine API 1.44 or later) or a PostgreSQL 16+ superuser connection string in the `KEYSTONE_TEST_DB` environment variable. With an older Docker engine, start PostgreSQL yourself and use the variable:
+
+```
+docker run -d --name keystone-test-pg -e POSTGRES_PASSWORD=<local password> -p 55432:5432 postgres:16-alpine
+KEYSTONE_TEST_DB="Host=localhost;Port=55432;Username=postgres;Password=<local password>;Database=postgres"
+```

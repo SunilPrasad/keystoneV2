@@ -36,17 +36,26 @@ public sealed class DatabaseFixture : IAsyncLifetime
         await using (var server = new NpgsqlConnection(_serverConnectionString))
         {
             await server.OpenAsync();
-            await using var command = server.CreateCommand();
-            command.CommandText = $"""
+
+            // Separate commands: CREATE DATABASE cannot run in a batch with other statements.
+            string[] setup =
+            [
+                """
                 do $$ begin
                   if not exists (select from pg_roles where rolname = 'app_user') then
                     create role app_user login nobypassrls;
                   end if;
                 end $$;
-                alter role app_user password '{AppRolePassword}';
-                create database {_databaseName};
-                """;
-            await command.ExecuteNonQueryAsync();
+                """,
+                $"alter role app_user password '{AppRolePassword}'",
+                $"create database {_databaseName}",
+            ];
+            foreach (var statement in setup)
+            {
+                await using var command = server.CreateCommand();
+                command.CommandText = statement;
+                await command.ExecuteNonQueryAsync();
+            }
         }
 
         SuperuserConnectionString = new NpgsqlConnectionStringBuilder(_serverConnectionString)
