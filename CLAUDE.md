@@ -14,6 +14,7 @@ Non-negotiable:
 6. Ask before changing pay calculations, permissions, tenant isolation, schemas with data, or public API contracts.
 7. Run `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`, `npm run lint`, `npm test` before saying a task is done.
 8. Every commit cites its requirement ID (`REQ-…`); update `/specs/traceability.md`.
+9. Every screen and UI component follows `/specs/design-system.md` (Indigo accent, Inter, PrimeNG + Tailwind, phone first). Use the tokens and the shared components in `src/app/shared/ui/`. Never write raw colours, font sizes or one-off styles, and don't wait to be asked.
 
 Specs live in `/specs`; the glossary is `/specs/glossary.md`.
 
