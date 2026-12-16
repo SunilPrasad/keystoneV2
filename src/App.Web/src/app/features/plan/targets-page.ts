@@ -60,7 +60,6 @@ export class TargetsPage implements OnInit {
   protected readonly teamControl = new FormControl('', { nonNullable: true });
   protected readonly monthControl = new FormControl('', { nonNullable: true });
   protected readonly amount = new FormControl('', { nonNullable: true });
-  protected readonly settingsFrom = new FormControl('', { nonNullable: true });
   protected readonly multiple = new FormControl('', { nonNullable: true });
   protected readonly building = new FormControl('', { nonNullable: true });
   protected readonly excellent = new FormControl('', { nonNullable: true });
@@ -77,11 +76,6 @@ export class TargetsPage implements OnInit {
       label: option.value === current ? `${option.label} (this month)` : option.label,
     }));
   });
-
-  /** Settings changes start this month or later. */
-  protected readonly settingsMonths = computed<Option<string>[]>(() =>
-    upcomingMonths(this.screen()?.currentMonth ?? '2000-01'),
-  );
 
   protected readonly showPodPay = computed(
     () => this.screen()?.pods.some((pod) => pod.podPay !== null) ?? false,
@@ -130,7 +124,6 @@ export class TargetsPage implements OnInit {
     const screen = this.screen();
     const settings = screen?.settings;
     if (!screen || !settings) return;
-    this.settingsFrom.setValue(screen.editable ? screen.month : screen.currentMonth);
     this.multiple.setValue(String(settings.targetMultiple));
     this.building.setValue(String(settings.buildingFrom));
     this.excellent.setValue(String(settings.excellentFrom));
@@ -166,7 +159,7 @@ export class TargetsPage implements OnInit {
     return this.run(
       this.api.changeSettings(
         screen.teamId,
-        this.settingsFrom.value,
+        screen.month,
         Number(this.multiple.value),
         Number(this.building.value),
         Number(this.excellent.value),

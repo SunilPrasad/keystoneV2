@@ -156,11 +156,11 @@ describe('TargetsPage (REQ-PLAN-001)', () => {
     });
   });
 
-  it('changes the target settings from a month (AC-6)', async () => {
-    const fixture = await render();
+  it('changes the target settings from the month shown (AC-6)', async () => {
+    const fixture = await render({ ...screen, month: '2027-01' });
     clickText(fixture, 'Change target settings');
+    expect(page(fixture).textContent).toContain('They apply from January 2027 onward');
     set(fixture, '#settings-multiple', '8');
-    set(fixture, '#settings-from', '2027-01');
 
     submit(fixture, 'Change target settings');
 
@@ -196,6 +196,7 @@ describe('TargetsPage (REQ-PLAN-001)', () => {
     expect(text).toContain('November 2026 has passed, so its targets are fixed.');
     expect(text).not.toContain('Set pod target');
     expect(text).not.toContain('Set team target');
+    expect(text).not.toContain('Change target settings');
   });
 
   it('hides Pod Pay and the team target from an ASM (AC-10)', async () => {

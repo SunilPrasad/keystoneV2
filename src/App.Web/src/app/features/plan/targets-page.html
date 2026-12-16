@@ -147,7 +147,7 @@
                   </p>
                 }
               </div>
-              @if (settings.canChange && editing()?.kind !== 'settings') {
+              @if (settings.canChange && screen.editable && editing()?.kind !== 'settings') {
                 <button
                   hlmBtn
                   variant="outline"
@@ -165,61 +165,47 @@
                 aria-label="Change target settings"
                 (submit)="$event.preventDefault(); saveSettings()"
               >
-                <div class="grid gap-4 sm:grid-cols-3">
-                  <div class="flex flex-col gap-1.5">
-                    <label hlmLabel for="settings-multiple" class="text-text-secondary"
-                      >Target (× Pod Pay)</label
-                    >
-                    <input
-                      hlmInput
-                      id="settings-multiple"
-                      inputmode="decimal"
-                      [formControl]="multiple"
-                      class="h-11 bg-surface text-body"
-                    />
-                  </div>
+                <p class="text-sm text-text-secondary">
+                  Multiples of Pod Pay, rising from left to right. They apply from
+                  {{ monthLabel(screen.month) }} onward; earlier months keep their settings.
+                </p>
+                <div class="grid grid-cols-3 items-end gap-3">
                   <div class="flex flex-col gap-1.5">
                     <label hlmLabel for="settings-building" class="text-text-secondary"
-                      >Building from (×)</label
+                      >Building from</label
                     >
                     <input
                       hlmInput
                       id="settings-building"
                       inputmode="decimal"
                       [formControl]="building"
-                      class="h-11 bg-surface text-body"
+                      class="h-11 w-full bg-surface text-body"
+                    />
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label hlmLabel for="settings-multiple" class="text-text-secondary"
+                      >Target</label
+                    >
+                    <input
+                      hlmInput
+                      id="settings-multiple"
+                      inputmode="decimal"
+                      [formControl]="multiple"
+                      class="h-11 w-full bg-surface text-body"
                     />
                   </div>
                   <div class="flex flex-col gap-1.5">
                     <label hlmLabel for="settings-excellent" class="text-text-secondary"
-                      >Excellent from (×)</label
+                      >Excellent from</label
                     >
                     <input
                       hlmInput
                       id="settings-excellent"
                       inputmode="decimal"
                       [formControl]="excellent"
-                      class="h-11 bg-surface text-body"
+                      class="h-11 w-full bg-surface text-body"
                     />
                   </div>
-                </div>
-                <div class="flex flex-col gap-1.5 sm:w-1/2">
-                  <label hlmLabel for="settings-from" class="text-text-secondary"
-                    >When does this start?</label
-                  >
-                  <hlm-native-select
-                    class="w-full"
-                    selectId="settings-from"
-                    [formControl]="settingsFrom"
-                    selectClass="h-11 bg-surface text-body"
-                  >
-                    @for (option of settingsMonths(); track option.value) {
-                      <option hlmNativeSelectOption [value]="option.value">
-                        {{ option.label }}
-                      </option>
-                    }
-                  </hlm-native-select>
-                  <p class="text-sm text-text-muted">Earlier months keep their settings.</p>
                 </div>
                 <ng-container [ngTemplateOutlet]="errorBox" />
                 <div class="flex gap-2">
@@ -276,7 +262,6 @@
               <thead class="bg-surface-subtle text-text-secondary">
                 <tr>
                   <th scope="col" class="px-4 py-3 font-semibold">Pod</th>
-                  <th scope="col" class="px-4 py-3 font-semibold">ASM</th>
                   @if (showPodPay()) {
                     <th scope="col" class="px-4 py-3 font-semibold">Pod Pay</th>
                   }
@@ -295,9 +280,6 @@
                 @for (pod of screen.pods; track pod.podId) {
                   <tr>
                     <td class="px-4 py-3 font-semibold whitespace-nowrap">{{ pod.podName }}</td>
-                    <td class="px-4 py-3 whitespace-nowrap text-text-secondary">
-                      {{ pod.asmName ?? '—' }}
-                    </td>
                     @if (showPodPay()) {
                       <td class="px-4 py-3 tabular-nums">
                         {{ pod.podPay === null ? '—' : money(pod.podPay) }}
@@ -353,12 +335,11 @@
                     }
                   </span>
                 </div>
-                <span class="text-sm text-text-secondary"
-                  >ASM: {{ pod.asmName ?? '—' }}
+                <span class="text-sm text-text-secondary">
                   @if (pod.podPay !== null) {
-                    · Pod Pay <span class="tabular-nums">{{ money(pod.podPay) }}</span>
+                    Pod Pay <span class="tabular-nums">{{ money(pod.podPay) }}</span> ·
                   }
-                  · {{ times(screen.settings?.targetMultiple ?? 0) }} =
+                  Target {{ times(screen.settings?.targetMultiple ?? 0) }} =
                   <span class="tabular-nums">{{ money(pod.computed) }}</span>
                 </span>
                 <span class="text-xs text-text-secondary">
@@ -414,17 +395,19 @@
       [attr.aria-label]="label"
       (submit)="$event.preventDefault(); saveOverride()"
     >
-      <div class="flex flex-col gap-1.5 sm:w-1/2">
+      <div class="flex max-w-sm flex-col gap-1.5">
         <label hlmLabel for="override-amount" class="text-text-secondary">{{ label }} (₹)</label>
+        <p id="override-help" class="text-sm text-text-muted">
+          Applies to this month only. Leave it empty to use the computed target.
+        </p>
         <input
           hlmInput
           id="override-amount"
           inputmode="decimal"
-          placeholder="Leave empty to use the computed target"
+          aria-describedby="override-help"
           [formControl]="amount"
           class="h-11 bg-surface text-body"
         />
-        <p class="text-sm text-text-muted">Applies to this month only.</p>
       </div>
       <ng-container [ngTemplateOutlet]="errorBox" />
       <div class="flex flex-wrap gap-2">
