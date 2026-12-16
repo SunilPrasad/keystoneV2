@@ -1,14 +1,4 @@
-using App.Domain.Common;
-
 namespace App.Domain.Organisation;
-
-/// <summary>Where a member stands this month (REQ-SETUP-003b AC-2).</summary>
-public enum MemberStatus
-{
-    Working,
-    Leaving,
-    Left,
-}
 
 /// <summary>The member rules of REQ-SETUP-003.</summary>
 public static class MemberRules
@@ -42,12 +32,4 @@ public static class MemberRules
 
     /// <summary>AC-5: members leave on the last day of a month, and that month still counts in full.</summary>
     public static bool IsValidLeaveDate(DateOnly date) => date.AddDays(1).Day == 1;
-
-    /// <summary>Working with no leaving date; Leaving when it falls in this month or later; Left when it's earlier.</summary>
-    public static MemberStatus StatusFor(DateOnly? leftDate, MonthKey currentMonth) => leftDate switch
-    {
-        null => MemberStatus.Working,
-        { } date when MonthKey.From(date) >= currentMonth => MemberStatus.Leaving,
-        _ => MemberStatus.Left,
-    };
 }

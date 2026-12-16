@@ -28,7 +28,7 @@ import { monthLabel } from '../../shared/calendar';
 import { PageHeader } from '../../shared/ui/page-header';
 import { money, positionLabels } from './member-format';
 import { MembersApi } from './members.api';
-import { MemberRow, MemberStatus, Members } from './members.models';
+import { MemberRow, Members } from './members.models';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
 
 /** REQ-SETUP-003: Team setup › Members. What each member sees follows their permissions; the API decides. */
@@ -77,12 +77,6 @@ export class MembersPage implements OnInit {
   protected readonly showPay = computed(
     () => this.screen()?.members.some((member) => member.fixedPay !== null) ?? false,
   );
-
-  protected readonly statusClass: Record<MemberStatus, string> = {
-    Working: 'rounded-full bg-success-bg px-2 py-0.5 text-xs font-semibold text-success',
-    Leaving: 'rounded-full bg-warning-bg px-2 py-0.5 text-xs font-semibold text-warning',
-    Left: 'rounded-full bg-surface-subtle px-2 py-0.5 text-xs font-semibold text-text-muted',
-  };
 
   /** Which team the list shows ("all" for every team), and whether to keep only members in a pod. */
   protected readonly teamFilter = new FormControl('all', { nonNullable: true });

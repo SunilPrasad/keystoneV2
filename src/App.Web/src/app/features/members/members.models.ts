@@ -21,12 +21,9 @@ export interface MemberRow {
   inPodPay: boolean | null;
   canCloseDeals: boolean | null;
   weeklyOffDay: DayOfWeek | null;
-  status: MemberStatus;
   isMe: boolean;
   canManage: boolean;
 }
-
-export type MemberStatus = 'Working' | 'Leaving' | 'Left';
 
 export type MemberChangeKind =
   'Added' | 'RosterChanged' | 'DetailsEdited' | 'WeeklyOffChanged' | 'Leaving';

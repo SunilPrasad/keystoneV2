@@ -420,26 +420,8 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         var rows = (await ListAsync(setup.Admin)).Members;
 
         rows.Single(row => row.Name == "Rahul").Should().Match<MemberRow>(row =>
-            row.InPodPay == true && row.CanCloseDeals == true && row.WeeklyOffDay == DayOfWeek.Sunday
-            && row.Status == MemberStatus.Working && row.JoinedDate == new DateOnly(2026, 4, 1));
+            row.InPodPay == true && row.CanCloseDeals == true && row.WeeklyOffDay == DayOfWeek.Sunday && row.JoinedDate == new DateOnly(2026, 4, 1));
         rows.Single(row => row.Name == "Sana").Should().Match<MemberRow>(row => row.InPodPay == false && row.CanCloseDeals == false);
-    }
-
-    [Fact, Trait("AC", "REQ-SETUP-003b AC-2")]
-    public async Task Status_is_working_leaving_or_left()
-    {
-        using var setup = await SetUpAsync();
-        var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
-        var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
-        await AddAsync(setup.Admin, "Sana", Line(setup.TeamId, setup.PodA, Position.SalesCoordinator, 18_000m));
-        await setup.Admin.PostAsync($"/api/members/{priya.Id}/leave", new { leftDate = "2026-11-30" });
-        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/leave", new { leftDate = "2026-12-31" });
-
-        var status = (await ListAsync(setup.Admin)).Members.ToDictionary(row => row.Name, row => row.Status);
-
-        status["Priya"].Should().Be(MemberStatus.Left);
-        status["Rahul"].Should().Be(MemberStatus.Leaving);
-        status["Sana"].Should().Be(MemberStatus.Working);
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003b AC-3")]
