@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 
-using App.Api.Features.Members;
 using App.Api.Features.Plan;
 using App.Api.Features.Teams;
+using App.Api.Platform.Settings;
 using App.Api.Tests.Database;
 using App.Domain.Organisation;
 using App.Domain.Plan;
@@ -333,7 +333,7 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
         await using var context = TestCompany.SuperuserContext(database, setup.Company.TenantId);
-        var financialYearLock = new TargetsOrDealsLock(context);
+        var financialYearLock = new FinancialYearLock(context);
 
         var before = await financialYearLock.IsLockedAsync(CancellationToken.None);
         await SetPodAsync(setup.Admin, setup.PodA, "2027-01", 500_000m);

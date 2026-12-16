@@ -52,8 +52,6 @@ public static partial class TargetEndpoints
         return access.CanSetTeam(team.Id) ? (team, null) : (null, ProblemResponses.Forbidden(ScopeDeniedMessage));
     }
 
-    private static TargetSettingsChange ToDomain(TeamTargetSettings row) =>
-        new(MonthKey.FromFirstDay(row.FromMonth), new TargetSettings(row.TargetMultiple, row.BuildingFrom, row.ExcellentFrom));
 
     private static object Snapshot(string team, MonthKey fromMonth, TargetSettings settings) => new
     {

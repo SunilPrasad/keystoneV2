@@ -1,4 +1,5 @@
 using App.Api.Platform.Errors;
+using App.Api.Platform.Targets;
 using App.Domain.Common;
 using App.Domain.Plan;
 using App.Infrastructure.Persistence.Entities;
@@ -121,7 +122,7 @@ public static partial class TargetEndpoints
 
         var database = context.Database;
         var rows = await database.TeamTargetSettings.Where(row => row.TeamId == teamId).ToListAsync(cancellationToken);
-        var before = PodTarget.SettingsFor(fromMonth, rows.Select(ToDomain));
+        var before = PodTarget.SettingsFor(fromMonth, rows.Select(TeamTargets.ToDomain));
         if (before == wanted)
         {
             return Results.Ok(await ReadAsync(context, teamId, fromMonth, cancellationToken));

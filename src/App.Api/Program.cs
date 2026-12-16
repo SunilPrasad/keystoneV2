@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 
 using App.Api.Features.Company;
+using App.Api.Features.Deals;
 using App.Api.Features.Members;
 using App.Api.Features.Plan;
 using App.Api.Features.SignIn;
@@ -9,6 +10,7 @@ using App.Api.Platform.Audit;
 using App.Api.Platform.Authentication;
 using App.Api.Platform.Permissions;
 using App.Api.Platform.Settings;
+using App.Api.Platform.Targets;
 using App.Api.Platform.Tenancy;
 using App.Infrastructure.Persistence;
 using App.Infrastructure.Tenancy;
@@ -28,8 +30,10 @@ builder.Services.AddKeystonePermissions();
 builder.Services.AddScoped<AuditLog>();
 builder.Services.AddScoped<CompanyCalendarService>();
 builder.Services.AddScoped<MemberRequest>();
-builder.Services.AddScoped<IFinancialYearLock, TargetsOrDealsLock>();
+builder.Services.AddScoped<IFinancialYearLock, FinancialYearLock>();
 builder.Services.AddScoped<TargetRequest>();
+builder.Services.AddScoped<TeamTargets>();
+builder.Services.AddScoped<DealRequestContext>();
 builder.Services.AddSingleton<IValidator<UpdateCompanySettingsRequest>, UpdateCompanySettingsValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -49,6 +53,7 @@ app.MapCompanyEndpoints();
 app.MapTeamEndpoints();
 app.MapMemberEndpoints();
 app.MapTargetEndpoints();
+app.MapDealEndpoints();
 
 app.Run();
 

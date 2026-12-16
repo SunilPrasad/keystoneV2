@@ -178,6 +178,123 @@ namespace App.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Deal", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid>("ClosedByMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_member_id");
+
+                    b.Property<Guid?>("CoordinatorMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("coordinator_member_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("DealDate")
+                        .HasColumnType("date")
+                        .HasColumnName("deal_date");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<decimal>("Gross")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("gross");
+
+                    b.Property<decimal>("Net")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("net");
+
+                    b.Property<Guid>("PodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pod_id");
+
+                    b.Property<string>("Property")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("property");
+
+                    b.Property<string>("Renter")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("renter");
+
+                    b.Property<decimal>("SharePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("share_percent");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_deals");
+
+                    b.HasIndex("TenantId", "ClosedByMemberId")
+                        .HasDatabaseName("ix_deals_tenant_id_closed_by_member_id");
+
+                    b.HasIndex("TenantId", "CoordinatorMemberId")
+                        .HasDatabaseName("ix_deals_tenant_id_coordinator_member_id");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_deals_tenant_id_created_by");
+
+                    b.HasIndex("TenantId", "DeletedBy")
+                        .HasDatabaseName("ix_deals_tenant_id_deleted_by");
+
+                    b.HasIndex("TenantId", "TeamId", "DealDate")
+                        .HasDatabaseName("ix_deals_tenant_id_team_id_deal_date");
+
+                    b.HasIndex("TenantId", "TeamId", "PodId")
+                        .HasDatabaseName("ix_deals_tenant_id_team_id_pod_id");
+
+                    b.ToTable("deals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_deals_gross", "gross >= 0");
+
+                            t.HasCheckConstraint("ck_deals_net", "net >= 0");
+
+                            t.HasCheckConstraint("ck_deals_service", "type <> 'Service' or gross = 0");
+
+                            t.HasCheckConstraint("ck_deals_share", "share_percent between 0 and 100");
+
+                            t.HasCheckConstraint("ck_deals_type", "type in ('DirectPortfolio', 'DirectOpenMarket', 'Intake', 'Release', 'Service')");
+                        });
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Invitation", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -1162,6 +1279,49 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "CreatedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_company_weekly_off_members_tenant_id_created_by");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Deal", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_deals_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ClosedByMemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_deals_members_tenant_id_closed_by_member_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CoordinatorMemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_deals_members_tenant_id_coordinator_member_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_deals_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DeletedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_deals_members_tenant_id_deleted_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Pod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TeamId", "PodId")
+                        .HasPrincipalKey("TenantId", "TeamId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_deals_pods_tenant_id_team_id_pod_id");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Invitation", b =>

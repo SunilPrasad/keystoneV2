@@ -1,7 +1,5 @@
 using App.Api.Platform.Errors;
 using App.Domain.Common;
-using App.Domain.Organisation;
-using App.Domain.Plan;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -48,7 +46,7 @@ public static partial class TargetEndpoints
         var editable = month >= currentMonth;
 
         var teams = await database.Teams.AsNoTracking().OrderBy(team => team.Name).Select(team => new { team.Id, team.Name }).ToListAsync(cancellationToken);
-        var pods = await database.Pods.AsNoTracking().OrderBy(pod => pod.Name).Select(pod => new { pod.Id, pod.TeamId, pod.Name }).ToListAsync(cancellationToken);
+        var pods = await database.Pods.AsNoTracking().Select(pod => new { pod.Id, pod.TeamId }).ToListAsync(cancellationToken);
         var visibleTeams = teams
             .Where(team => access.CanViewTeam(team.Id) || pods.Any(pod => pod.TeamId == team.Id && access.CanViewPod(team.Id, pod.Id)))
             .Select(team => new TargetTeamOption(team.Id, team.Name))
@@ -62,72 +60,34 @@ public static partial class TargetEndpoints
                 : null;
         }
 
-        var firstDay = month.FirstDay;
-        var lines = await database.Roster.AsNoTracking()
-            .Where(line => line.TeamId == chosen.Id && line.PodId != null
-                && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
-            .Join(database.Members, line => line.MemberId, member => member.Id, (line, member) => new
-            {
-                line.PodId,
-                line.Position,
-                line.FixedPay,
-                line.InPodPay,
-                member.Name,
-            })
-            .ToListAsync(cancellationToken);
-        var changes = (await database.TeamTargetSettings.AsNoTracking().Where(row => row.TeamId == chosen.Id).ToListAsync(cancellationToken))
-            .Select(ToDomain)
+        var target = await context.Targets.ForMonthAsync(chosen.Id, month, cancellationToken);
+        var changes = await context.Targets.SettingsChangesAsync(chosen.Id, cancellationToken);
+        var rows = target.Pods
+            .Where(pod => access.CanViewPod(chosen.Id, pod.PodId))
+            .Select(pod => new PodTargetResponse(
+                pod.PodId,
+                pod.PodName,
+                pod.AsmName,
+                access.CanViewPodPay(chosen.Id, pod.PodId) ? pod.PodPay : null,
+                pod.Computed,
+                pod.Override,
+                pod.Used,
+                pod.Zones,
+                editable && access.CanSetPod(chosen.Id, pod.PodId),
+                pod.PodPay == 0m && pod.Override is null ? [NoPodPayMessage(pod.PodName, month)] : []))
             .ToList();
-        var overrides = await database.TargetOverrides.AsNoTracking()
-            .Where(row => row.TeamId == chosen.Id && row.Month == firstDay)
-            .Select(row => new { row.PodId, row.Amount })
-            .ToListAsync(cancellationToken);
 
-        var settings = PodTarget.SettingsFor(month, changes);
-        var inForce = PodTarget.ChangeFor(month, changes);
-        var rows = new List<PodTargetResponse>();
-        var podTargetsUsed = new List<decimal>();
-        foreach (var pod in pods.Where(pod => pod.TeamId == chosen.Id))
-        {
-            var podLines = lines.Where(line => line.PodId == pod.Id).ToList();
-            var podPay = PodPay.For(podLines.Select(line => new PodPayLine(line.Position, line.FixedPay, line.InPodPay)));
-            var computed = PodTarget.Computed(podPay, settings);
-            var podOverride = overrides.SingleOrDefault(row => row.PodId == pod.Id)?.Amount;
-            var used = PodTarget.Used(computed, podOverride);
-            podTargetsUsed.Add(used);
-            if (!access.CanViewPod(chosen.Id, pod.Id))
-            {
-                continue;
-            }
-
-            rows.Add(new PodTargetResponse(
-                pod.Id,
-                pod.Name,
-                podLines.FirstOrDefault(line => line.Position == Position.Manager)?.Name,
-                access.CanViewPodPay(chosen.Id, pod.Id) ? podPay : null,
-                computed,
-                podOverride,
-                used,
-                PodTarget.Zones(used, settings),
-                editable && access.CanSetPod(chosen.Id, pod.Id),
-                podPay == 0m && podOverride is null ? [NoPodPayMessage(pod.Name, month)] : []));
-        }
-
-        TeamTargetResponse? teamTarget = null;
-        if (access.CanViewTeam(chosen.Id))
-        {
-            var teamOverride = overrides.SingleOrDefault(row => row.PodId == null)?.Amount;
-            teamTarget = new TeamTargetResponse(
-                podTargetsUsed.Sum(), teamOverride, PodTarget.TeamUsed(podTargetsUsed, teamOverride), editable && access.CanSetTeam(chosen.Id));
-        }
+        var teamTarget = access.CanViewTeam(chosen.Id)
+            ? new TeamTargetResponse(target.TeamComputed, target.TeamOverride, target.TeamUsed, editable && access.CanSetTeam(chosen.Id))
+            : null;
 
         var settingsResponse = new TargetSettingsResponse(
-            settings.Multiple,
-            settings.BuildingFrom,
-            settings.ExcellentFrom,
-            inForce?.FromMonth.ToString(),
+            target.Settings.Multiple,
+            target.Settings.BuildingFrom,
+            target.Settings.ExcellentFrom,
+            target.SettingsChange?.FromMonth.ToString(),
             access.CanSetTeam(chosen.Id),
-            [.. changes.Where(change => change.FromMonth > month).OrderBy(change => change.FromMonth).Select(change =>
+            [.. changes.Where(change => change.FromMonth > month).Select(change =>
                 new TargetSettingsChangeResponse(change.FromMonth.ToString(), change.Settings.Multiple, change.Settings.BuildingFrom, change.Settings.ExcellentFrom))]);
 
         return new TargetsResponse(currentMonth.ToString(), month.ToString(), editable, visibleTeams, chosen.Id, teamTarget, settingsResponse, rows);
