@@ -113,12 +113,12 @@
           @if (member.canManage) {
             <button
               hlmBtn
-              variant="link"
+              variant="outline"
               type="button"
-              class="h-11 px-1 text-body"
+              class="h-11 px-4 text-body"
               (click)="start('edit')"
             >
-              Edit
+              Edit details
             </button>
           }
         </div>
@@ -141,17 +141,17 @@
               class="h-11 px-4 text-body"
               (click)="start('change')"
             >
-              Change from a month
+              Change pay, position or pod
             </button>
             @if (!member.leftDate) {
               <button
                 hlmBtn
-                variant="ghost"
+                variant="outline"
                 type="button"
                 class="h-11 px-4 text-body"
                 (click)="start('leave')"
               >
-                Leaving
+                Record leaving
               </button>
             }
           </div>
@@ -161,7 +161,7 @@
       @if (is('change')) {
         <form
           class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
-          aria-label="Change from a month"
+          aria-label="Change pay, position or pod"
           (submit)="$event.preventDefault(); save()"
         >
           <div class="flex flex-col gap-1.5 md:w-1/2">
@@ -186,7 +186,7 @@
       @if (is('leave')) {
         <form
           class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
-          aria-label="Leaving"
+          aria-label="Record leaving"
           (submit)="$event.preventDefault(); save()"
         >
           <div class="flex flex-col gap-1.5 md:w-1/2">
@@ -305,12 +305,12 @@
           @if (canChangeLine()) {
             <button
               hlmBtn
-              variant="link"
+              variant="outline"
               type="button"
-              class="h-11 px-1 text-body"
+              class="h-11 px-4 text-body"
               (click)="start('weeklyOff')"
             >
-              Change
+              Change weekly off
             </button>
           }
         </div>

@@ -76,6 +76,8 @@ Money is formatted by one shared pipe that uses the company's currency and group
 | Stat card | Surface, border, caption label above a 22–24 / 600 tabular figure |
 | List row (phone) | Avatar (initials on `accent-tint`), name 15 / 600, detail 13 muted, chip on the right, at least 44 px tall |
 | Data table (desktop) | Surface with border and 14 px radius, `surface-subtle` header, row lines only, scrolls sideways inside its box |
+| Card action | Every action that opens a change on a card is a secondary (outline) button, 44 px tall, at the card's top right or under its heading. Never mix link, ghost and outline styles for the same kind of action. |
+| Row icon action | Rename and remove on a list row (a team, a pod) are 44 px pencil and bin icon buttons with an aria-label such as "Rename Pod A". |
 | Icons | One outline icon set at 2 px stroke (Lucide), sized 18–22 px |
 
 Shared pieces live in `src/app/shared/ui/` (page header, status chip, stat card, money pipe, empty state, confirm dialog). A new screen is built from these first.
@@ -92,6 +94,7 @@ Shared pieces live in `src/app/shared/ui/` (page header, status chip, stat card,
 - Plain words. Messages say what happened and what to do next, for example "Move the 3 people out of this group first."
 - Names on screen come from `/specs/glossary.md`.
 - Sentence case for titles and buttons ("Add member", not "Add Member").
+- Action buttons are a verb plus what they change: "Edit details", "Change weekly off", "Change pay, position or pod", "Record leaving". Never a bare "Edit" or "Change", and never a noun on its own like "Leaving".
 
 ## Accessibility
 
