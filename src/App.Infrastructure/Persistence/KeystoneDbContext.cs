@@ -36,6 +36,8 @@ public sealed class KeystoneDbContext(
 
     public DbSet<RosterLine> Roster => Set<RosterLine>();
 
+    public DbSet<MemberWeeklyOff> MemberWeeklyOff => Set<MemberWeeklyOff>();
+
     public DbSet<SecurityGroup> SecurityGroups => Set<SecurityGroup>();
 
     public DbSet<SecurityGroupPermission> SecurityGroupPermissions => Set<SecurityGroupPermission>();

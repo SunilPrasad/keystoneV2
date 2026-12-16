@@ -10,7 +10,7 @@ public static class CompanyOwnedTables
     {
         ["teams"] = "insert into teams (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'ISD')",
         ["pods"] = "insert into pods (tenant_id, id, team_id, name) values (@tenant, gen_random_uuid(), @team, 'Pod Z')",
-        ["members"] = "insert into members (tenant_id, id, name, joined_date) values (@tenant, gen_random_uuid(), 'Priya', date '2026-06-01')",
+        ["members"] = "insert into members (tenant_id, id, name, email, joined_date) values (@tenant, gen_random_uuid(), 'Priya', gen_random_uuid() || '@example.com', date '2026-06-01')",
         ["roster"] = """
             insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
               values (@tenant, gen_random_uuid(), @member, @team, @pod, 'SalesExecutive', 1, date '2030-01-01')
@@ -31,6 +31,7 @@ public static class CompanyOwnedTables
         ["company_settings"] = "insert into company_settings (tenant_id, name, time_zone, financial_year_start_month) values (@tenant, 'X', 'UTC', 1)",
         ["company_weekly_off"] = "insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2031-01-01', 0)",
         ["team_weekly_off"] = "insert into team_weekly_off (tenant_id, team_id, from_month, choice, day_of_week) values (@tenant, @team, date '2031-01-01', 'Day', 0)",
+        ["member_weekly_off"] = "insert into member_weekly_off (tenant_id, member_id, from_month, choice, day_of_week) values (@tenant, @member, date '2031-01-01', 'Day', 0)",
         ["audit_log"] = "insert into audit_log (tenant_id, id, action, entity_type) values (@tenant, gen_random_uuid(), 'test', 'test')",
     };
 

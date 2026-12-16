@@ -376,6 +376,7 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnName("deleted_by");
 
                     b.Property<string>("Email")
+                        .IsRequired()
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)")
                         .HasColumnName("email");
@@ -409,7 +410,63 @@ namespace App.Infrastructure.Persistence.Migrations
 
                     b.ToTable("members", null, t =>
                         {
+                            t.HasCheckConstraint("ck_members_joined_date_first_of_month", "extract(day from joined_date) = 1");
+
                             t.HasCheckConstraint("ck_members_left_date", "left_date is null or left_date >= joined_date");
+
+                            t.HasCheckConstraint("ck_members_left_date_last_of_month", "left_date is null or extract(day from left_date + 1) = 1");
+                        });
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.MemberWeeklyOff", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateOnly>("FromMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("from_month");
+
+                    b.Property<string>("Choice")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("choice");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<short?>("DayOfWeek")
+                        .HasColumnType("smallint")
+                        .HasColumnName("day_of_week");
+
+                    b.HasKey("TenantId", "MemberId", "FromMonth")
+                        .HasName("pk_member_weekly_off");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_member_weekly_off_tenant_id_created_by");
+
+                    b.ToTable("member_weekly_off", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_member_weekly_off_choice", "choice in ('TeamDefault', 'Day', 'None')");
+
+                            t.HasCheckConstraint("ck_member_weekly_off_day_by_choice", "(choice = 'Day') = (day_of_week is not null)");
+
+                            t.HasCheckConstraint("ck_member_weekly_off_day_of_week", "day_of_week between 0 and 6");
+
+                            t.HasCheckConstraint("ck_member_weekly_off_from_month", "extract(day from from_month) = 1");
                         });
                 });
 
@@ -555,6 +612,10 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<bool>("CanCloseDeals")
+                        .HasColumnType("boolean")
+                        .HasColumnName("can_close_deals");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -581,6 +642,10 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("FromMonth")
                         .HasColumnType("date")
                         .HasColumnName("from_month");
+
+                    b.Property<bool>("InPodPay")
+                        .HasColumnType("boolean")
+                        .HasColumnName("in_pod_pay");
 
                     b.Property<Guid>("MemberId")
                         .HasColumnType("uuid")
@@ -1049,6 +1114,29 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "DeletedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_members_members_tenant_id_deleted_by");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.MemberWeeklyOff", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_member_weekly_off_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_member_weekly_off_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_member_weekly_off_members_tenant_id_member_id");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Pod", b =>

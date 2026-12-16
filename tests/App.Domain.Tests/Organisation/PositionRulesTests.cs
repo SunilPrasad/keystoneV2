@@ -20,5 +20,5 @@ public sealed class PositionRulesTests
     [InlineData(Position.SalesExecutive, true)]
     [InlineData(Position.SalesCoordinator, false)]
     public void Pod_pay_counts_the_manager_and_sales_executives_only(Position position, bool counts) =>
-        PositionRules.CountsInPodPay(position).Should().Be(counts);
+        PositionRules.InPodPayByDefault(position).Should().Be(counts);
 }

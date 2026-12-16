@@ -51,7 +51,7 @@ public sealed class TeamsTests(DatabaseFixture database) : IDisposable
             connection,
             """
             with member as (
-              insert into members (tenant_id, id, name, joined_date) values (@tenant, gen_random_uuid(), 'Ravi', date '2026-04-01')
+              insert into members (tenant_id, id, name, email, joined_date) values (@tenant, gen_random_uuid(), 'Ravi', gen_random_uuid() || '@example.com', date '2026-04-01')
               returning id)
             insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month, until_month)
               select @tenant, gen_random_uuid(), member.id, @team, @pod::uuid, @position, 25000, @from::date, @until::date from member
@@ -344,5 +344,23 @@ public sealed class TeamsTests(DatabaseFixture database) : IDisposable
             "team.created", "pod.created", "pod.created", "team.renamed", "pod.renamed",
             "team.weekly_off_changed", "pod.removed", "team.removed",
         ]);
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-003")]
+    public async Task Each_pod_lists_its_members_this_month_asm_first_without_pay()
+    {
+        var (company, admin) = await SignedInAdminAsync();
+        using var _ = admin;
+        var team = await AddTeamAsync(admin, "Rentals");
+        var podA = team.Pods.Single().Id;
+        await AddRosterLineAsync(company, team.Id, podA, "2026-04", null);
+        await AddRosterLineAsync(company, team.Id, podA, "2026-04", null, "Manager");
+        await AddRosterLineAsync(company, team.Id, podA, "2026-04", "2026-11");
+
+        var json = await (await admin.GetAsync("/api/teams")).Content.ReadAsStringAsync();
+        var pod = (await ReadAsync(await admin.GetAsync("/api/teams"))).Teams.Single().Pods.Single();
+
+        pod.Members.Select(member => member.Position).Should().Equal(Position.Manager, Position.SalesExecutive);
+        json.Should().NotContain("fixedPay").And.NotContain("25000");
     }
 }

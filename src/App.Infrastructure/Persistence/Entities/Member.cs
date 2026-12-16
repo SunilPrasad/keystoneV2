@@ -8,7 +8,8 @@ public sealed class Member : TenantBusinessRecord
 {
     public required string Name { get; set; }
 
-    public string? Email { get; set; }
+    /// <summary>Required (REQ-SETUP-003); unique in the company ignoring capitals.</summary>
+    public required string Email { get; set; }
 
     public DateTimeOffset? LastLoginAt { get; set; }
 

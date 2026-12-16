@@ -176,7 +176,7 @@ public sealed class RosterRulesTests(DatabaseFixture database)
         var member = Guid.NewGuid();
         await Sql.ExecuteAsync(
             connection,
-            "insert into members (tenant_id, id, name, joined_date) values (@tenant, @member, 'Priya', date '2026-04-01')",
+            "insert into members (tenant_id, id, name, email, joined_date) values (@tenant, @member, 'Priya', @member || '@example.com', date '2026-04-01')",
             ("tenant", company.TenantId),
             ("member", member));
         return (company, connection, member);

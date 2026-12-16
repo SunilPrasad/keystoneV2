@@ -10,9 +10,17 @@ internal sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
     public void Configure(EntityTypeBuilder<Member> builder)
     {
         builder.ToTable("members", table =>
+        {
             table.HasCheckConstraint(
                 "ck_members_left_date",
-                "left_date is null or left_date >= joined_date"));
+                "left_date is null or left_date >= joined_date");
+
+            // REQ-SETUP-003 AC-3 and AC-5: people join on the 1st and leave on the last day of a month.
+            table.HasCheckConstraint("ck_members_joined_date_first_of_month", SqlChecks.FirstOfMonth("joined_date"));
+            table.HasCheckConstraint(
+                "ck_members_left_date_last_of_month",
+                "left_date is null or extract(day from left_date + 1) = 1");
+        });
         builder.Property(member => member.Name).HasMaxLength(200);
         builder.Property(member => member.Email).HasMaxLength(320);
 
