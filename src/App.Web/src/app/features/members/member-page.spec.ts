@@ -126,11 +126,11 @@ describe('MemberPage (REQ-SETUP-003)', () => {
 
   it('sends a change from a month with the current line as the starting point (AC-4)', async () => {
     const fixture = await render();
-    clickText(fixture, 'Change from a month');
+    clickText(fixture, 'Change pay, position or pod');
     set(fixture, '#change-from', '2027-01');
     set(fixture, '#change-line-pay', '50000');
 
-    submit(fixture, 'Change from a month');
+    submit(fixture, 'Change pay, position or pod');
 
     const request = http.expectOne('/api/members/m1/roster');
     expect(request.request.body).toEqual({
@@ -148,11 +148,11 @@ describe('MemberPage (REQ-SETUP-003)', () => {
 
   it('records leaving on the last day of the chosen month (AC-5)', async () => {
     const fixture = await render();
-    clickText(fixture, 'Leaving');
+    clickText(fixture, 'Record leaving');
     set(fixture, '#left-month', '2026-11');
 
     expect(page(fixture).textContent).toContain('Leaves on 30 Nov 2026');
-    submit(fixture, 'Leaving');
+    submit(fixture, 'Record leaving');
 
     expect(http.expectOne('/api/members/m1/leave').request.body).toEqual({
       leftDate: '2026-11-30',
@@ -163,7 +163,7 @@ describe('MemberPage (REQ-SETUP-003)', () => {
     const text = page(await render({ ...rahul, isMe: true })).textContent ?? '';
 
     expect(text).toContain('Ask someone else to change your own pay or position.');
-    expect(text).not.toContain('Change from a month');
+    expect(text).not.toContain('Change pay, position or pod');
   });
 
   it('shows the ₹0 warning the API sends (AC-8)', async () => {

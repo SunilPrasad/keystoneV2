@@ -164,7 +164,7 @@ describe('TeamsPage (REQ-SETUP-002)', () => {
 
   it('changes the team weekly off day from a chosen month (AC-4)', async () => {
     const fixture = await render();
-    click(fixture, 'Change');
+    click(fixture, 'Change weekly off');
     const select = (id: string) => page(fixture).querySelector(`#${id}`) as HTMLSelectElement;
     expect(select('weekly-off-t1').value).toBe('');
     expect(select('weekly-off-from-t1').value).toBe('2026-12');
