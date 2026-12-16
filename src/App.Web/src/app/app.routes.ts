@@ -26,6 +26,12 @@ export const routes: Routes = [
           import('./features/company/company-settings-page').then((m) => m.CompanySettingsPage),
         title: 'Company settings · Keystone',
       },
+      {
+        path: 'team-setup/teams',
+        canActivate: [permissionGuard('organisation.manage')],
+        loadComponent: () => import('./features/teams/teams-page').then((m) => m.TeamsPage),
+        title: 'Teams · Keystone',
+      },
     ],
   },
   { path: '**', redirectTo: '' },
