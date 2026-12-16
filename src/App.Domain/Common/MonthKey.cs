@@ -42,6 +42,22 @@ public readonly record struct MonthKey : IComparable<MonthKey>
     public static MonthKey Parse(string text) =>
         From(DateOnly.ParseExact(text, "yyyy-MM", CultureInfo.InvariantCulture));
 
+    /// <summary>Reads "yyyy-MM"; false for anything else, including blank.</summary>
+    public static bool TryParse(string? text, out MonthKey month)
+    {
+        month = default;
+        if (!DateOnly.TryParseExact(text, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+        {
+            return false;
+        }
+
+        month = From(day);
+        return true;
+    }
+
+    /// <summary>"Nov-2026", as messages show months.</summary>
+    public string Label => FirstDay.ToString("MMM-yyyy", CultureInfo.InvariantCulture);
+
     public MonthKey AddMonths(int months) => From(FirstDay.AddMonths(months));
 
     public int CompareTo(MonthKey other) => FirstDay.CompareTo(other.FirstDay);

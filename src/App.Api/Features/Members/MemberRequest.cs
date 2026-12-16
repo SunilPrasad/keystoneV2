@@ -63,12 +63,12 @@ internal sealed class MemberRequest(
         var access = await AccessAsync(cancellationToken);
         if (ownChangeRefused && member!.Id == access.Viewer.MemberId)
         {
-            return (null, MemberEndpoints.Forbidden(MemberEndpoints.OwnLineMessage));
+            return (null, ProblemResponses.Forbidden(MemberEndpoints.OwnLineMessage));
         }
 
         if (!access.CanManage(await PlacementAsync(memberId, cancellationToken)))
         {
-            return (null, MemberEndpoints.Forbidden(MemberEndpoints.ManageDeniedMessage));
+            return (null, ProblemResponses.Forbidden(MemberEndpoints.ManageDeniedMessage));
         }
 
         return (member, null);
