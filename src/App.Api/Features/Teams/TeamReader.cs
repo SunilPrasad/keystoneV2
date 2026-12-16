@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace App.Api.Features.Teams;
 
-/// <summary>Reads the Teams screen in four queries, whatever the number of teams (no query per team).</summary>
+/// <summary>Reads the Teams screen in five queries, whatever the number of teams (no query per team).</summary>
 internal static class TeamReader
 {
     public static async Task<TeamsResponse> ReadAsync(KeystoneDbContext database, MonthKey currentMonth, CancellationToken cancellationToken)
@@ -24,7 +24,20 @@ internal static class TeamReader
         var teamChanges = (await database.TeamWeeklyOff.AsNoTracking().ToListAsync(cancellationToken))
             .ToLookup(row => row.TeamId, ToDomain);
         var companyChanges = await CompanyChangesAsync(database, cancellationToken);
-        var podsByTeam = pods.ToLookup(pod => pod.TeamId, pod => new PodResponse(pod.Id, pod.Name));
+        var firstDay = currentMonth.FirstDay;
+        var membersByPod = (await database.Roster.AsNoTracking()
+                .Where(line => line.PodId != null && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
+                .Join(database.Members, line => line.MemberId, member => member.Id, (line, member) => new { line.PodId, member.Id, member.Name, line.Position })
+                .ToListAsync(cancellationToken))
+            .ToLookup(row => row.PodId!.Value);
+        var podsByTeam = pods.ToLookup(pod => pod.TeamId, pod => new PodResponse(
+            pod.Id,
+            pod.Name,
+            membersByPod[pod.Id]
+                .OrderBy(row => row.Position)
+                .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(row => new PodMemberResponse(row.Id, row.Name, row.Position))
+                .ToList()));
 
         var result = teams.Select(team =>
         {

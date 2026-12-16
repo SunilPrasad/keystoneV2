@@ -39,6 +39,7 @@ public sealed record CompanySeed(
             insert into company_settings (tenant_id, name, time_zone, financial_year_start_month)
               values (@tenant, 'Company ' || @tenant::text, 'Asia/Kolkata', 4);
             insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2026-04-01', 2);
+            insert into member_weekly_off (tenant_id, member_id, from_month, choice, day_of_week) values (@tenant, @member, date '2026-04-01', 'Day', 0);
             insert into team_weekly_off (tenant_id, team_id, from_month, choice, day_of_week) values (@tenant, @team, date '2026-04-01', 'Day', 0);
             insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
               values (@tenant, @line, @member, @team, @pod, 'Manager', 45000, date '2026-04-01');
