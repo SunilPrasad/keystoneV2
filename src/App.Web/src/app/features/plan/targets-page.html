@@ -288,10 +288,10 @@
                     <th scope="col" class="px-4 py-3 font-semibold">Pod Pay</th>
                   }
                   <th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">
-                    Pod target ({{ times(screen.settings?.targetMultiple ?? 0) }})
+                    Calculated ({{ times(screen.settings?.targetMultiple ?? 0) }} Pod Pay)
                   </th>
                   <th scope="col" class="px-4 py-3 font-semibold">Override</th>
-                  <th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">Target used</th>
+                  <th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">Pod target</th>
                   <th scope="col" class="px-4 py-3 font-semibold">Zones</th>
                   @if (canSetAnyPod()) {
                     <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
@@ -361,7 +361,7 @@
                   @if (pod.podPay !== null) {
                     Pod Pay <span class="tabular-nums">{{ money(pod.podPay) }}</span> ·
                   }
-                  Target {{ times(screen.settings?.targetMultiple ?? 0) }} =
+                  Calculated {{ times(screen.settings?.targetMultiple ?? 0) }} =
                   <span class="tabular-nums">{{ money(pod.computed) }}</span>
                 </span>
                 <span class="text-xs text-text-secondary">

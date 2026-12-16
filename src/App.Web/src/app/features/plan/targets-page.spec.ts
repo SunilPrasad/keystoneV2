@@ -101,7 +101,8 @@ describe('TargetsPage (REQ-PLAN-001)', () => {
   it('shows each pod with Pod Pay, the 7× target, the override and the target used (AC-1, AC-3)', async () => {
     const text = page(await render()).textContent ?? '';
 
-    expect(text).toContain('Pod target (7×)');
+    expect(text).toContain('Calculated (7× Pod Pay)');
+    expect(text).toContain('Pod target');
     expect(text).toContain('₹70,000');
     expect(text).toContain('₹4,90,000');
     expect(text).toContain('₹3,50,000');
