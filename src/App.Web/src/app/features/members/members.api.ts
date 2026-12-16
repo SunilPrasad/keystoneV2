@@ -40,8 +40,14 @@ export class MembersApi {
     return this.http.post<MemberDetail>(`/api/members/${memberId}/roster`, { fromMonth, line });
   }
 
-  leave(memberId: string, leftDate: string): Observable<MemberDetail> {
-    return this.http.post<MemberDetail>(`/api/members/${memberId}/leave`, { leftDate });
+  /** Out of their pod from next month; this month still counts them. */
+  removeFromPod(memberId: string): Observable<MemberDetail> {
+    return this.http.post<MemberDetail>(`/api/members/${memberId}/remove-from-pod`, null);
+  }
+
+  /** Out of the company from next month; this month still counts them. */
+  removeFromCompany(memberId: string): Observable<MemberDetail> {
+    return this.http.post<MemberDetail>(`/api/members/${memberId}/remove`, null);
   }
 
   changeWeeklyOff(

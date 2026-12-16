@@ -47,13 +47,6 @@ export function months(line: Pick<RosterLine, 'fromMonth' | 'untilMonth'>): stri
     : `From ${shortMonth(line.fromMonth)}`;
 }
 
-/** "2026-11" → "2026-11-30": people leave on the last day of a month. */
-export function lastDayOf(month: string): string {
-  const [year, number] = month.split('-').map(Number);
-  const day = new Date(Date.UTC(year, number, 0)).getUTCDate();
-  return `${month}-${String(day).padStart(2, '0')}`;
-}
-
 /** "2026-04-01" → "1 Apr 2026". */
 export function longDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
@@ -84,8 +77,10 @@ export function changeTitle(change: MemberChange): string {
       return 'Details edited';
     case 'WeeklyOffChanged':
       return `Weekly off from ${from}`;
-    case 'Leaving':
-      return 'Leaving recorded';
+    case 'RemovedFromPod':
+      return `Removed from pod · out from ${from}`;
+    case 'RemovedFromCompany':
+      return `Removed from company · out from ${from}`;
   }
 }
 
@@ -123,10 +118,6 @@ export function changeText(item: MemberChangeItem): string {
       return arrow('Email', (value) => value);
     case 'weeklyOff':
       return `Weekly off: ${weeklyOffWord(item.before)} → ${weeklyOffWord(item.after)}`;
-    case 'leftDate':
-      return item.before === null
-        ? `Leaves on ${item.after ? longDate(item.after) : ''}`
-        : `Leaving date ${longDate(item.before)} → ${item.after ? longDate(item.after) : '—'}`;
     default:
       return item.field;
   }

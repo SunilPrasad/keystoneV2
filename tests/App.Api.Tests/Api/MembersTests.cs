@@ -47,10 +47,10 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
     };
 
     private static async Task<MemberDetail> AddAsync(
-        ApiClient client, string name, object? firstLine, string joined = "2026-04-01", string? email = null)
+        ApiClient client, string name, object? firstLine, string? startMonth = null, string? email = null)
     {
         var response = await client.PostAsync(
-            "/api/members", new { name, email = email ?? $"{name.ToLowerInvariant()}.{Guid.NewGuid():N}@example.com", joinedDate = joined, firstLine });
+            "/api/members", new { name, email = email ?? $"{name.ToLowerInvariant()}.{Guid.NewGuid():N}@example.com", firstLine, startMonth });
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return await DetailAsync(response);
     }
@@ -73,7 +73,7 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         var memberId = await Sql.ScalarAsync<Guid>(connection, "select id from members where email = @email", ("email", email));
         if (line is not null)
         {
-            var placed = await setup.Admin.PostAsync($"/api/members/{memberId}/roster", new { fromMonth = "2026-04", line });
+            var placed = await setup.Admin.PostAsync($"/api/members/{memberId}/roster", new { fromMonth = "2026-12", line });
             placed.StatusCode.Should().Be(HttpStatusCode.OK, await placed.Content.ReadAsStringAsync());
         }
 
@@ -90,7 +90,7 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         var (se, _) = await SignedInMemberAsync(setup, "SE", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
         using var _ = se;
 
-        var add = await se.PostAsync("/api/members", new { name = "Neha", email = "neha@example.com", joinedDate = "2026-04-01" });
+        var add = await se.PostAsync("/api/members", new { name = "Neha", email = "neha@example.com" });
         var change = await se.PostAsync($"/api/members/{rahul.Id}/roster", new { fromMonth = "2027-01", line = Line(setup.TeamId, setup.PodA, Position.Manager, 50_000m) });
         var list = await ListAsync(se);
 
@@ -158,9 +158,10 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
             new { fromMonth = "2027-01", line = Line(setup.TeamId, null, Position.SeniorManager, 1_00_000m) });
         var weeklyOff = await setup.Admin.PutAsync(
             $"/api/members/{setup.Company.AdminMemberId}/weekly-off", new { choice = "Day", day = "Sunday", fromMonth = "2027-01" });
-        var leave = await setup.Admin.PostAsync($"/api/members/{setup.Company.AdminMemberId}/leave", new { leftDate = "2027-01-31" });
+        var fromPod = await setup.Admin.PostAsync($"/api/members/{setup.Company.AdminMemberId}/remove-from-pod", null);
+        var fromCompany = await setup.Admin.PostAsync($"/api/members/{setup.Company.AdminMemberId}/remove", null);
 
-        foreach (var response in new[] { line, weeklyOff, leave })
+        foreach (var response in new[] { line, weeklyOff, fromPod, fromCompany })
         {
             response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
             (await ApiClient.DetailAsync(response)).Should().Be("Ask someone else to change your own pay or position.");
@@ -168,15 +169,15 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-3")]
-    public async Task Adding_a_member_creates_them_and_their_first_roster_line_from_their_joining_month()
+    public async Task Adding_a_member_starts_them_this_month_with_their_first_roster_line()
     {
         using var setup = await SetUpAsync();
 
         var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
 
-        rahul.JoinedDate.Should().Be(new DateOnly(2026, 4, 1));
+        rahul.JoinedDate.Should().Be(new DateOnly(2026, 12, 1));
         var line = rahul.History.Should().ContainSingle().Subject;
-        line.FromMonth.Should().Be("2026-04");
+        line.FromMonth.Should().Be("2026-12");
         line.UntilMonth.Should().BeNull();
         line.PodName.Should().Be("Pod A");
         line.Position.Should().Be(Position.Manager);
@@ -186,14 +187,20 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-3")]
-    public async Task Members_join_on_the_first_of_a_month()
+    public async Task A_pod_place_can_start_in_a_later_month_but_never_a_past_one()
     {
         using var setup = await SetUpAsync();
 
-        var response = await setup.Admin.PostAsync("/api/members", new { name = "Rahul", email = "rahul@example.com", joinedDate = "2026-04-15" });
+        var later = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m), startMonth: "2027-02");
+        var past = await setup.Admin.PostAsync(
+            "/api/members",
+            new { name = "Vikram", email = "vikram@example.com", firstLine = Line(setup.TeamId, setup.PodB, Position.Manager, 40_000m), startMonth = "2026-11" });
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("People join on the 1st of a month.");
+        later.JoinedDate.Should().Be(new DateOnly(2026, 12, 1), "they are in the company from this month");
+        later.History.Single().FromMonth.Should().Be("2027-02");
+        (await ListAsync(setup.Admin)).Members.Single(member => member.Id == later.Id).PodId.Should().BeNull("December has no pod place");
+        past.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await past.Content.ReadAsStringAsync()).Should().Contain(MemberEndpoints.ChangePastMonthMessage);
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-3")]
@@ -215,7 +222,7 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
 
-        var response = await setup.Admin.PostAsync("/api/members", new { name, email, joinedDate = "2026-04-01" });
+        var response = await setup.Admin.PostAsync("/api/members", new { name, email });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain(message);
@@ -227,7 +234,7 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         using var setup = await SetUpAsync();
         await AddAsync(setup.Admin, "Rahul", null, email: "rahul@example.com");
 
-        var response = await setup.Admin.PostAsync("/api/members", new { name = "Rahul K", email = "RAHUL@example.com", joinedDate = "2026-04-01" });
+        var response = await setup.Admin.PostAsync("/api/members", new { name = "Rahul K", email = "RAHUL@example.com" });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await ApiClient.DetailAsync(response)).Should().Be("Someone in this company already uses RAHUL@example.com.");
@@ -239,56 +246,84 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         using var setup = await SetUpAsync();
 
         var response = await setup.Admin.PostAsync(
-            "/api/members", new { name = "Rahul", email = "rahul@example.com", joinedDate = "2026-04-01", firstLine = Line(setup.TeamId, null, Position.SalesExecutive, 25_000m) });
+            "/api/members", new { name = "Rahul", email = "rahul@example.com", firstLine = Line(setup.TeamId, null, Position.SalesExecutive, 25_000m) });
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain(MemberEndpoints.PodNeededMessage);
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-4")]
-    public async Task A_pay_rise_from_november_ends_the_first_line_in_october()
+    public async Task A_pay_rise_from_february_ends_the_first_line_in_january()
     {
         using var setup = await SetUpAsync();
         var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
 
         var response = await setup.Admin.PostAsync(
-            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) });
+            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2027-02", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var history = (await DetailAsync(response)).History;
         history.Select(line => (line.FromMonth, line.UntilMonth, line.FixedPay)).Should().Equal(
-            ("2026-11", null, 45_000m),
-            ("2026-04", "2026-10", 40_000m));
+            ("2027-02", null, 45_000m),
+            ("2026-12", "2027-01", 40_000m));
         (await ListAsync(setup.Admin)).Members.Count(member => member.Name == "Rahul").Should().Be(1, "Rahul stays one member");
     }
 
+    [Fact, Trait("AC", "REQ-SETUP-003 AC-4")]
+    public async Task A_change_can_start_this_month_but_never_in_a_past_month()
+    {
+        using var setup = await SetUpAsync();
+        var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
+
+        var past = await setup.Admin.PostAsync(
+            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) });
+        var now = await setup.Admin.PostAsync(
+            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-12", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) });
+
+        past.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await past.Content.ReadAsStringAsync()).Should().Contain(MemberEndpoints.ChangePastMonthMessage);
+        now.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await DetailAsync(now)).History.Should().ContainSingle().Which.FixedPay.Should().Be(45_000m, "a change this month replaces this month's line");
+    }
+
     [Fact, Trait("AC", "REQ-SETUP-003 AC-5")]
-    public async Task Leaving_on_the_last_day_of_november_keeps_november_in_full()
+    public async Task Removing_from_a_pod_keeps_this_month_and_ends_the_place_from_next_month()
+    {
+        using var setup = await SetUpAsync();
+        var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
+        await setup.Admin.PostAsync($"/api/members/{priya.Id}/roster", new { fromMonth = "2027-03", line = Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 30_000m) });
+
+        var response = await setup.Admin.PostAsync($"/api/members/{priya.Id}/remove-from-pod", null);
+        var again = await setup.Admin.PostAsync($"/api/members/{priya.Id}/remove-from-pod", null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var detail = await DetailAsync(response);
+        detail.LeftDate.Should().BeNull("she stays in the company");
+        detail.History.Should().ContainSingle("the planned March change is dropped").Which.UntilMonth.Should().Be("2026-12");
+        (await ListAsync(setup.Admin)).Pods.Single(pod => pod.PodName == "Pod A").PodPay.Should().Be(25_000m, "December still counts her");
+        again.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await again.Content.ReadAsStringAsync()).Should().Contain(MemberEndpoints.NotInPodMessage);
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-003 AC-5")]
+    public async Task Removing_from_the_company_counts_this_month_then_hides_them()
     {
         using var setup = await SetUpAsync();
         var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
 
-        var response = await setup.Admin.PostAsync($"/api/members/{priya.Id}/leave", new { leftDate = "2026-11-30" });
+        var response = await setup.Admin.PostAsync($"/api/members/{priya.Id}/remove", null);
+        var change = await setup.Admin.PostAsync(
+            $"/api/members/{priya.Id}/roster", new { fromMonth = "2027-01", line = Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 30_000m) });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var detail = await DetailAsync(response);
-        detail.LeftDate.Should().Be(new DateOnly(2026, 11, 30));
-        detail.History.Single().UntilMonth.Should().Be("2026-11");
+        detail.LeftDate.Should().Be(new DateOnly(2026, 12, 31));
+        detail.History.Single().UntilMonth.Should().Be("2026-12");
         var list = await ListAsync(setup.Admin);
-        list.Members.Single(member => member.Id == priya.Id).PodId.Should().BeNull("she isn't in December's Pod A");
-        list.Pods.Single(pod => pod.PodName == "Pod A").PodPay.Should().Be(0m);
-    }
-
-    [Fact, Trait("AC", "REQ-SETUP-003 AC-5")]
-    public async Task Members_leave_on_the_last_day_of_a_month()
-    {
-        using var setup = await SetUpAsync();
-        var priya = await AddAsync(setup.Admin, "Priya", null);
-
-        var response = await setup.Admin.PostAsync($"/api/members/{priya.Id}/leave", new { leftDate = "2026-11-29" });
-
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await response.Content.ReadAsStringAsync()).Should().Contain("People leave on the last day of a month.");
+        list.Members.Should().NotContain(member => member.Id == priya.Id);
+        list.Pods.Single(pod => pod.PodName == "Pod A").PodPay.Should().Be(25_000m, "December still counts her");
+        change.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await change.Content.ReadAsStringAsync()).Should().Contain("Priya has been removed from the company.");
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-6")]
@@ -299,10 +334,10 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
 
         var response = await setup.Admin.PostAsync(
             "/api/members",
-            new { name = "Vikram", email = "vikram@example.com", joinedDate = "2026-11-01", firstLine = Line(setup.TeamId, setup.PodA, Position.Manager, 42_000m) });
+            new { name = "Vikram", email = "vikram@example.com", firstLine = Line(setup.TeamId, setup.PodA, Position.Manager, 42_000m), startMonth = "2027-02" });
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await ApiClient.DetailAsync(response)).Should().Be("Pod A already has an ASM (Rahul) in Nov-2026.");
+        (await ApiClient.DetailAsync(response)).Should().Be("Pod A already has an ASM (Rahul) in Feb-2027.");
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-6")]
@@ -347,16 +382,16 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
         var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
-        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m) });
+        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/roster", new { fromMonth = "2027-04", line = Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m) });
 
         var response = await setup.Admin.PostAsync(
-            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-09", line = Line(setup.TeamId, setup.PodB, Position.SalesExecutive, 30_000m) });
+            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2027-02", line = Line(setup.TeamId, setup.PodB, Position.SalesExecutive, 30_000m) });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var history = (await DetailAsync(response)).History;
         history.Select(line => (line.FromMonth, line.UntilMonth, line.PodName)).Should().Equal(
-            ("2026-09", null, "Pod B"),
-            ("2026-04", "2026-08", "Pod A"));
+            ("2027-02", null, "Pod B"),
+            ("2026-12", "2027-01", "Pod A"));
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-10")]
@@ -364,10 +399,11 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
         var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
-        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) });
+        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/roster", new { fromMonth = "2027-02", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) });
         await setup.Admin.PutAsync($"/api/members/{rahul.Id}", new { name = "Rahul Sharma", email = rahul.Email });
         await setup.Admin.PutAsync($"/api/members/{rahul.Id}/weekly-off", new { choice = "Day", day = "Sunday", fromMonth = "2027-01" });
-        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/leave", new { leftDate = "2027-03-31" });
+        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/remove-from-pod", null);
+        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/remove", null);
 
         await using var connection = await database.OpenSuperuserConnectionAsync();
         var rows = await Sql.ScalarAsync<string[]>(
@@ -389,7 +425,8 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
             "roster.changed:true:true",
             "member.updated:true:true",
             "member.weekly_off_changed:true:true",
-            "member.left:true:true");
+            "member.removed_from_pod:true:true",
+            "member.removed:true:true");
         pay.Should().Contain("40000").And.Contain("45000");
     }
 
@@ -420,7 +457,7 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         var rows = (await ListAsync(setup.Admin)).Members;
 
         rows.Single(row => row.Name == "Rahul").Should().Match<MemberRow>(row =>
-            row.InPodPay == true && row.CanCloseDeals == true && row.WeeklyOffDay == DayOfWeek.Sunday && row.JoinedDate == new DateOnly(2026, 4, 1));
+            row.InPodPay == true && row.CanCloseDeals == true && row.WeeklyOffDay == DayOfWeek.Sunday && row.JoinedDate == new DateOnly(2026, 12, 1));
         rows.Single(row => row.Name == "Sana").Should().Match<MemberRow>(row => row.InPodPay == false && row.CanCloseDeals == false);
     }
 
@@ -432,17 +469,22 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         await setup.Admin.PutAsync($"/api/members/{rahul.Id}", new { name = "Rahul Sharma", email = rahul.Email });
         await setup.Admin.PutAsync($"/api/members/{rahul.Id}/weekly-off", new { choice = "Day", day = "Sunday", fromMonth = "2027-01" });
 
-        var detail = await DetailAsync(await setup.Admin.PostAsync($"/api/members/{rahul.Id}/leave", new { leftDate = "2027-03-31" }));
+        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/remove-from-pod", null);
+
+        var detail = await DetailAsync(await setup.Admin.PostAsync($"/api/members/{rahul.Id}/remove", null));
 
         detail.Changes.Select(change => change.Kind).Should().BeEquivalentTo(
-            [MemberChangeKind.Added, MemberChangeKind.DetailsEdited, MemberChangeKind.WeeklyOffChanged, MemberChangeKind.Leaving]);
+            [
+                MemberChangeKind.Added, MemberChangeKind.DetailsEdited, MemberChangeKind.WeeklyOffChanged,
+                MemberChangeKind.RemovedFromPod, MemberChangeKind.RemovedFromCompany,
+            ]);
         detail.Changes.Should().OnlyContain(change => change.ChangedBy == "Asha Admin");
         detail.Changes.Single(change => change.Kind == MemberChangeKind.DetailsEdited).Items
             .Should().Equal(new MemberChangeItem("name", "Rahul", "Rahul Sharma"));
         detail.Changes.Single(change => change.Kind == MemberChangeKind.WeeklyOffChanged).Should().Match<MemberChange>(change =>
             change.FromMonth == "2027-01" && change.Items.Single().Before == "TeamDefault" && change.Items.Single().After == "Sunday");
-        detail.Changes.Single(change => change.Kind == MemberChangeKind.Leaving).Items
-            .Should().Equal(new MemberChangeItem("leftDate", null, "2027-03-31"));
+        detail.Changes.Where(change => change.Kind is MemberChangeKind.RemovedFromPod or MemberChangeKind.RemovedFromCompany)
+            .Should().OnlyContain(change => change.FromMonth == "2027-01" && change.Items.Count == 0, "both take effect from next month");
         detail.Changes.Single(change => change.Kind == MemberChangeKind.Added).Items.Select(item => item.Field)
             .Should().Equal("joined", "team", "pod", "position", "pay", "inPodPay", "canCloseDeals");
     }
@@ -454,10 +496,10 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
 
         var detail = await DetailAsync(await setup.Admin.PostAsync(
-            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) }));
+            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2027-02", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) }));
 
         var change = detail.Changes.Single(change => change.Kind == MemberChangeKind.RosterChanged);
-        change.FromMonth.Should().Be("2026-11");
+        change.FromMonth.Should().Be("2027-02");
         change.Items.Should().Equal(new MemberChangeItem("pay", "40000.00", "45000.00"));
     }
 
@@ -481,7 +523,7 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
         var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
-        await setup.Admin.PostAsync($"/api/members/{priya.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 30_000m) });
+        await setup.Admin.PostAsync($"/api/members/{priya.Id}/roster", new { fromMonth = "2027-02", line = Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 30_000m) });
         var (asm, _) = await SignedInMemberAsync(setup, "ASM", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
         using var _ = asm;
 

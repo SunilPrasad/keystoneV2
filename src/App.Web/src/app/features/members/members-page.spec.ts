@@ -201,13 +201,13 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(text).not.toContain('Add member');
   });
 
-  it('adds a member from their joining month with the ticks pre-filled by position (AC-3)', async () => {
+  it('adds a member with a pod place from a chosen month, ticks pre-filled by position (AC-3)', async () => {
     const fixture = await render();
     clickText(fixture, 'Add member');
     set(fixture, '#member-name', 'Priya');
     set(fixture, '#member-email', 'priya@example.com');
-    set(fixture, '#member-joined', '2026-11');
     set(fixture, '#new-line-team', 't1');
+    set(fixture, '#member-start', '2027-01');
     set(fixture, '#new-line-pod', 'p1');
     set(fixture, '#new-line-position', 'SalesCoordinator');
     set(fixture, '#new-line-pay', '18000');
@@ -221,7 +221,6 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(request.request.body).toEqual({
       name: 'Priya',
       email: 'priya@example.com',
-      joinedDate: '2026-11-01',
       firstLine: {
         teamId: 't1',
         podId: 'p1',
@@ -230,6 +229,7 @@ describe('MembersPage (REQ-SETUP-003)', () => {
         inPodPay: false,
         canCloseDeals: false,
       },
+      startMonth: '2027-01',
     });
   });
 
@@ -249,8 +249,8 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(http.expectOne('/api/members').request.body).toEqual({
       name: 'Kiran',
       email: 'kiran@example.com',
-      joinedDate: '2026-12-01',
       firstLine: null,
+      startMonth: null,
     });
   });
 });

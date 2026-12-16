@@ -64,7 +64,8 @@ public enum MemberChangeKind
     RosterChanged,
     DetailsEdited,
     WeeklyOffChanged,
-    Leaving,
+    RemovedFromPod,
+    RemovedFromCompany,
 }
 
 /// <summary>
@@ -97,14 +98,15 @@ public sealed record RosterLineResponse(
 public sealed record RosterLineRequest(
     Guid TeamId, Guid? PodId, Position Position, decimal FixedPay, bool InPodPay, bool CanCloseDeals);
 
-/// <summary>Add a member. JoinedDate is the 1st of a month; FirstLine is empty for someone outside sales.</summary>
-public sealed record AddMemberRequest(string? Name, string? Email, DateOnly JoinedDate, RosterLineRequest? FirstLine);
+/// <summary>
+/// Add a member to the company this month. FirstLine is empty for someone outside sales; StartMonth ("yyyy-MM", this
+/// month or later, default this month) is when the pod place starts.
+/// </summary>
+public sealed record AddMemberRequest(string? Name, string? Email, RosterLineRequest? FirstLine, string? StartMonth);
 
 public sealed record UpdateMemberRequest(string? Name, string? Email);
 
 /// <summary>A pay rise, promotion or pod move from a month ("yyyy-MM") on (AC-4).</summary>
 public sealed record RosterChangeRequest(string? FromMonth, RosterLineRequest Line);
-
-public sealed record LeaveRequest(DateOnly LeftDate);
 
 public sealed record MemberWeeklyOffRequest(MemberWeeklyOffChoice Choice, DayOfWeek? Day, string? FromMonth);

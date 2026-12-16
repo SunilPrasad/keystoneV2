@@ -45,17 +45,6 @@
               class="h-11 text-body"
             />
           </div>
-          <div class="flex flex-col gap-1.5">
-            <label hlmLabel for="member-joined" class="text-text-secondary">Joined in</label>
-            <input
-              hlmInput
-              id="member-joined"
-              type="month"
-              formControlName="joinedMonth"
-              class="h-11 text-body"
-            />
-            <p class="text-sm text-text-muted">Members join on the 1st of the month.</p>
-          </div>
         </div>
 
         <app-roster-line-fields
@@ -64,6 +53,24 @@
           [optionalTeam]="true"
           idPrefix="new-line"
         />
+
+        @if (line.controls.teamId.value) {
+          <div class="flex flex-col gap-1.5 md:w-1/2" [formGroup]="person">
+            <label hlmLabel for="member-start" class="text-text-secondary"
+              >When do they start in the pod?</label
+            >
+            <hlm-native-select
+              class="w-full"
+              selectId="member-start"
+              formControlName="startMonth"
+              selectClass="h-11 bg-surface text-body"
+            >
+              @for (option of startMonths(); track option.value) {
+                <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+              }
+            </hlm-native-select>
+          </div>
+        }
 
         @if (addError(); as message) {
           <div hlmAlert variant="destructive">

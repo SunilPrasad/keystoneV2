@@ -24,7 +24,7 @@ import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 import { firstValueFrom, startWith } from 'rxjs';
 
 import { problemMessage } from '../../core/problem';
-import { monthLabel } from '../../shared/calendar';
+import { Option, monthLabel, upcomingMonths } from '../../shared/calendar';
 import { PageHeader } from '../../shared/ui/page-header';
 import { money, positionLabels } from './member-format';
 import { MembersApi } from './members.api';
@@ -65,12 +65,20 @@ export class MembersPage implements OnInit {
   protected readonly person = new FormGroup({
     name: new FormControl('', { nonNullable: true }),
     email: new FormControl('', { nonNullable: true }),
-    joinedMonth: new FormControl('', { nonNullable: true }),
+    startMonth: new FormControl('', { nonNullable: true }),
   });
   protected readonly line = rosterLineForm();
 
   protected readonly positionLabels = positionLabels;
   protected readonly money = money;
+
+  /** Members join this month; their pod place starts this month or a later one, never a past month. */
+  protected readonly startMonths = computed<Option<string>[]>(() =>
+    upcomingMonths(this.screen()?.currentMonth ?? '2000-01').map((option, index) => ({
+      value: option.value,
+      label: index === 0 ? `This month (${option.label})` : option.label,
+    })),
+  );
 
   /** The pay column shows only when the API sent pay for someone (AC-1). */
   protected readonly showPay = computed(
@@ -130,7 +138,7 @@ export class MembersPage implements OnInit {
     try {
       const screen = await firstValueFrom(this.api.list());
       this.screen.set(screen);
-      this.person.controls.joinedMonth.setValue(screen.currentMonth);
+      this.person.controls.startMonth.setValue(screen.currentMonth);
       const first = this.teamChoices()[0];
       if (first) this.teamFilter.setValue(first.id);
     } catch (error) {
@@ -152,8 +160,8 @@ export class MembersPage implements OnInit {
         this.api.add({
           name: person.name,
           email: person.email,
-          joinedDate: person.joinedMonth ? `${person.joinedMonth}-01` : '',
           firstLine: this.line.controls.teamId.value ? toLineRequest(this.line) : null,
+          startMonth: this.line.controls.teamId.value ? person.startMonth : null,
         }),
       );
       await this.router.navigate(['/team-setup/members', added.id]);
