@@ -39,11 +39,12 @@ import { MembersApi } from './members.api';
 import { MemberDetail, MemberWeeklyOffChoice, RosterLine, TeamOption } from './members.models';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
 
-type Mode = 'view' | 'edit' | 'change' | 'removeFromPod' | 'removeFromCompany' | 'weeklyOff';
+type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
 
 /**
  * REQ-SETUP-003/003b: one member's current details, the changes planned for coming months, and the history.
- * Nothing changes in a past month: changes start this month or later, and removals take effect next month.
+ * Nothing changes in a past month: changes start this month or later. Removing from a pod or the company is
+ * done from the members list.
  */
 @Component({
   selector: 'app-member-page',
@@ -124,7 +125,7 @@ export class MemberPage implements OnInit {
     () => upcomingMonths(this.member()?.currentMonth ?? '2000-01', 2)[1],
   );
 
-  /** In a pod this month or later, so "Remove from pod" has something to remove. */
+  /** In a pod after this month. */
   protected readonly inPodLater = computed(() => {
     const member = this.member();
     if (!member) return false;
@@ -257,10 +258,6 @@ export class MemberPage implements OnInit {
         return this.run(
           this.api.changeFrom(member.id, this.fromMonth.value, toLineRequest(this.line)),
         );
-      case 'removeFromPod':
-        return this.run(this.api.removeFromPod(member.id));
-      case 'removeFromCompany':
-        return this.run(this.api.removeFromCompany(member.id));
       case 'weeklyOff': {
         const value = this.weeklyOffValue.value;
         const choice: MemberWeeklyOffChoice =

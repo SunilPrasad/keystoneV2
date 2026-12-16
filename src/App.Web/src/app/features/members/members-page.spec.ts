@@ -253,4 +253,58 @@ describe('MembersPage (REQ-SETUP-003)', () => {
       startMonth: null,
     });
   });
+
+  it('removes ticked members from their pod after confirming in a dialog (AC-5)', async () => {
+    const fixture = await renderRentals();
+    const remove = () =>
+      [...page(fixture).querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Remove from pod',
+      ) as HTMLButtonElement;
+    expect(remove().disabled).toBe(true);
+
+    const tick = page(fixture).querySelector(
+      'input[aria-label="Select Rahul"]',
+    ) as HTMLInputElement;
+    tick.click();
+    fixture.detectChanges();
+    expect(page(fixture).textContent).toContain('1 selected');
+    remove().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const dialog = document.querySelector('[data-slot="alert-dialog-content"]') as HTMLElement;
+    expect(dialog.textContent).toContain('Remove Rahul from their pod?');
+    expect(dialog.textContent).toContain(
+      'Rahul will stay in the company and be in no pod from January 2027. December 2026 still counts them',
+    );
+    (
+      [...dialog.querySelectorAll('button')].find(
+        (button) => button.textContent?.trim() === 'Remove from pod',
+      ) as HTMLButtonElement
+    ).click();
+
+    const request = http.expectOne('/api/members/m1/remove-from-pod');
+    expect(request.request.method).toBe('POST');
+    request.flush({});
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/members').flush(screen);
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    expect(page(fixture).textContent).toContain(
+      'Removed 1 member from their pod from January 2027.',
+    );
+  });
+
+  it('cannot tick yourself or members you do not manage', async () => {
+    const fixture = await render({
+      ...screen,
+      members: screen.members.map((member, index) =>
+        index === 0 ? { ...member, isMe: true } : { ...member, canManage: false },
+      ),
+    });
+
+    expect(page(fixture).querySelector('input[aria-label^="Select"]')).toBeNull();
+    expect(page(fixture).textContent).not.toContain('Remove from company');
+  });
 });

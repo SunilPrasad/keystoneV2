@@ -17,7 +17,8 @@
       "@spartan-ng/helm/input": ["./src/app/shared/helm/input/src/index.ts"],
       "@spartan-ng/helm/label": ["./src/app/shared/helm/label/src/index.ts"],
       "@spartan-ng/helm/native-select": ["./src/app/shared/helm/native-select/src/index.ts"],
-      "@spartan-ng/helm/alert": ["./src/app/shared/helm/alert/src/index.ts"]
+      "@spartan-ng/helm/alert": ["./src/app/shared/helm/alert/src/index.ts"],
+      "@spartan-ng/helm/alert-dialog": ["./src/app/shared/helm/alert-dialog/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

@@ -176,30 +176,23 @@ describe('MemberPage (REQ-SETUP-003)', () => {
     });
   });
 
-  it('removes from the pod from next month after saying what happens (AC-5)', async () => {
-    const fixture = await render();
-    clickText(fixture, 'Remove from pod');
+  it('offers removal only on the members list', async () => {
+    const text = page(await render()).textContent ?? '';
 
-    const text = page(fixture).textContent ?? '';
-    expect(text).toContain('Rahul stays in the company but is in no pod from January 2027.');
-    expect(text).toContain('December 2026 still counts them as it is.');
-    expect(text).toContain('Changes planned for coming months are dropped.');
-    submit(fixture, 'Remove from pod');
-
-    const request = http.expectOne('/api/members/m1/remove-from-pod');
-    expect(request.request.method).toBe('POST');
+    expect(text).not.toContain('Remove from pod');
+    expect(text).not.toContain('Remove from company');
   });
 
-  it('removes from the company from next month (AC-5)', async () => {
-    const fixture = await render();
-    clickText(fixture, 'Remove from company');
+  it('shows every field with nothing chosen for someone not in a pod', async () => {
+    const fixture = await render({ ...rahul, history: [], changes: [] });
+    clickText(fixture, 'Change pay, position or pod');
 
-    expect(page(fixture).textContent).toContain(
-      'Rahul is removed from the company from January 2027 and leaves the members list now.',
-    );
-    submit(fixture, 'Remove from company');
-
-    expect(http.expectOne('/api/members/m1/remove').request.method).toBe('POST');
+    const team = page(fixture).querySelector('#change-line-team') as HTMLSelectElement;
+    const pod = page(fixture).querySelector('#change-line-pod') as HTMLSelectElement;
+    expect(team.selectedOptions[0].textContent?.trim()).toBe('Choose a team');
+    expect(pod.selectedOptions[0].textContent?.trim()).toBe('Choose a pod');
+    expect(page(fixture).querySelector('#change-line-position')).not.toBeNull();
+    expect(page(fixture).querySelector('#change-line-pay')).not.toBeNull();
   });
 
   it('does not offer changes to your own line (AC-2)', async () => {
