@@ -32,6 +32,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/teams/teams-page').then((m) => m.TeamsPage),
         title: 'Teams · Keystone',
       },
+      {
+        path: 'team-setup/members',
+        canActivate: [permissionGuard('members.view')],
+        loadComponent: () => import('./features/members/members-page').then((m) => m.MembersPage),
+        title: 'Members · Keystone',
+      },
+      {
+        path: 'team-setup/members/:id',
+        canActivate: [permissionGuard('members.view')],
+        loadComponent: () => import('./features/members/member-page').then((m) => m.MemberPage),
+        title: 'Member · Keystone',
+      },
     ],
   },
   { path: '**', redirectTo: '' },

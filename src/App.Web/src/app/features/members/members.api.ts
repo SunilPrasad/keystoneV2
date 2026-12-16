@@ -1,0 +1,59 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { DayOfWeek } from '../../shared/calendar';
+import {
+  AddMemberRequest,
+  MemberDetail,
+  MemberWeeklyOffChoice,
+  Members,
+  RosterLineRequest,
+} from './members.models';
+
+/** REQ-SETUP-003. Every change to a member answers with that member's page. */
+@Injectable({ providedIn: 'root' })
+export class MembersApi {
+  private readonly http = inject(HttpClient);
+
+  list(): Observable<Members> {
+    return this.http.get<Members>('/api/members');
+  }
+
+  get(memberId: string): Observable<MemberDetail> {
+    return this.http.get<MemberDetail>(`/api/members/${memberId}`);
+  }
+
+  add(member: AddMemberRequest): Observable<MemberDetail> {
+    return this.http.post<MemberDetail>('/api/members', member);
+  }
+
+  update(memberId: string, name: string, email: string): Observable<MemberDetail> {
+    return this.http.put<MemberDetail>(`/api/members/${memberId}`, { name, email });
+  }
+
+  changeFrom(
+    memberId: string,
+    fromMonth: string,
+    line: RosterLineRequest,
+  ): Observable<MemberDetail> {
+    return this.http.post<MemberDetail>(`/api/members/${memberId}/roster`, { fromMonth, line });
+  }
+
+  leave(memberId: string, leftDate: string): Observable<MemberDetail> {
+    return this.http.post<MemberDetail>(`/api/members/${memberId}/leave`, { leftDate });
+  }
+
+  changeWeeklyOff(
+    memberId: string,
+    choice: MemberWeeklyOffChoice,
+    day: DayOfWeek | null,
+    fromMonth: string,
+  ): Observable<MemberDetail> {
+    return this.http.put<MemberDetail>(`/api/members/${memberId}/weekly-off`, {
+      choice,
+      day,
+      fromMonth,
+    });
+  }
+}

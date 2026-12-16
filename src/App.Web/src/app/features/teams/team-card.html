@@ -230,7 +230,24 @@
             </form>
           } @else {
             <div class="flex items-center justify-between gap-3">
-              <span class="truncate text-body">{{ pod.name }}</span>
+              <div class="flex min-w-0 flex-col gap-0.5 py-1">
+                <span class="truncate text-body font-semibold">{{ pod.name }}</span>
+                @if (pod.members.length > 0) {
+                  <span class="text-sm text-text-secondary">
+                    @for (member of pod.members; track member.id; let last = $last) {
+                      <a
+                        class="text-primary hover:underline"
+                        [routerLink]="['/team-setup/members', member.id]"
+                        >{{ member.name }}</a
+                      >
+                      <span class="text-text-muted"> ({{ positionLabels[member.position] }})</span
+                      >{{ last ? '' : ', ' }}
+                    }
+                  </span>
+                } @else {
+                  <span class="text-sm text-text-muted">No members yet</span>
+                }
+              </div>
               <div class="flex shrink-0 gap-1">
                 <button
                   hlmBtn

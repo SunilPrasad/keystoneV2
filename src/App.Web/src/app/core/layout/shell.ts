@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBuilding2, lucideHouse, lucideLogOut, lucideUsers } from '@ng-icons/lucide';
+import {
+  lucideBuilding2,
+  lucideContact,
+  lucideHouse,
+  lucideLogOut,
+  lucideUsers,
+} from '@ng-icons/lucide';
 import { catchError, of } from 'rxjs';
 
 import { CompanyApi } from '../../features/company/company.api';
@@ -19,7 +25,9 @@ interface NavItem {
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon],
-  providers: [provideIcons({ lucideBuilding2, lucideHouse, lucideLogOut, lucideUsers })],
+  providers: [
+    provideIcons({ lucideBuilding2, lucideContact, lucideHouse, lucideLogOut, lucideUsers }),
+  ],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -47,6 +55,12 @@ export class Shell {
       path: '/team-setup/teams',
       icon: 'lucideUsers',
       permission: 'organisation.manage',
+    },
+    {
+      label: 'Members',
+      path: '/team-setup/members',
+      icon: 'lucideContact',
+      permission: 'members.view',
     },
   ];
 

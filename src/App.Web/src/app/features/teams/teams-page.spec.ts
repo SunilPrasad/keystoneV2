@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
 
 import { Teams } from './teams.models';
 import { TeamsPage } from './teams-page';
@@ -16,8 +17,8 @@ const rentals: Teams = {
       weeklyOffDay: 'Tuesday',
       upcomingWeeklyOffChanges: [{ fromMonth: '2027-01', choice: 'Day', day: 'Sunday' }],
       pods: [
-        { id: 'p1', name: 'Pod A' },
-        { id: 'p2', name: 'Pod B' },
+        { id: 'p1', name: 'Pod A', members: [{ id: 'm1', name: 'Rahul', position: 'Manager' }] },
+        { id: 'p2', name: 'Pod B', members: [] },
       ],
     },
   ],
@@ -62,7 +63,7 @@ describe('TeamsPage (REQ-SETUP-002)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [TeamsPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -73,6 +74,8 @@ describe('TeamsPage (REQ-SETUP-002)', () => {
     const text = page(await render()).textContent;
 
     expect(text).toContain('Rentals');
+    expect(text).toContain('Rahul (ASM)');
+    expect(text).toContain('No members yet');
     expect(text).toContain('Weekly off: Company default (Tuesday)');
     expect(text).toContain('From January 2027: Sunday');
     expect(text).toContain('Pod A');
@@ -147,7 +150,10 @@ describe('TeamsPage (REQ-SETUP-002)', () => {
     put.flush({
       ...rentals,
       teams: [
-        { ...rentals.teams[0], pods: [{ id: 'p1', name: 'North' }, rentals.teams[0].pods[1]] },
+        {
+          ...rentals.teams[0],
+          pods: [{ id: 'p1', name: 'North', members: [] }, rentals.teams[0].pods[1]],
+        },
       ],
     });
     await settle(fixture);
