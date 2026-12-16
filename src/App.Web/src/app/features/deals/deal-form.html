@@ -1,0 +1,140 @@
+<form
+  class="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 md:p-7"
+  [attr.aria-label]="title()"
+  [formGroup]="form"
+  (submit)="$event.preventDefault(); save()"
+>
+  <h2 class="text-lg font-semibold">{{ title() }}</h2>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-date" class="text-text-secondary">Deal done on</label>
+      <input
+        hlmInput
+        id="deal-date"
+        type="date"
+        formControlName="dealDate"
+        [min]="options().firstDay"
+        [max]="options().today"
+        class="h-11 bg-surface text-body"
+      />
+      <p class="text-sm text-text-muted">This month only, up to today.</p>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-closed-by" class="text-text-secondary">Whose deal</label>
+      <hlm-native-select
+        class="w-full"
+        selectId="deal-closed-by"
+        formControlName="closedByMemberId"
+        selectClass="h-11 bg-surface text-body"
+      >
+        <option hlmNativeSelectOption value="">Choose a person</option>
+        @for (person of options().closers; track person.memberId) {
+          <option hlmNativeSelectOption [value]="person.memberId">
+            {{ person.name }} · {{ person.podName }}
+          </option>
+        }
+      </hlm-native-select>
+      <p class="text-sm text-text-muted">The deal counts toward this person's pod.</p>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-property" class="text-text-secondary">Property</label>
+      <input
+        hlmInput
+        id="deal-property"
+        formControlName="property"
+        maxlength="200"
+        class="h-11 bg-surface text-body"
+      />
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-renter" class="text-text-secondary">Renter (optional)</label>
+      <input
+        hlmInput
+        id="deal-renter"
+        formControlName="renter"
+        maxlength="200"
+        class="h-11 bg-surface text-body"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-type" class="text-text-secondary">Type</label>
+      <hlm-native-select
+        class="w-full"
+        selectId="deal-type"
+        formControlName="type"
+        selectClass="h-11 bg-surface text-body"
+        (change)="typeChosen()"
+      >
+        <option hlmNativeSelectOption value="">Choose a type</option>
+        @for (option of options().types; track option.type) {
+          <option hlmNativeSelectOption [value]="option.type">{{ option.label }}</option>
+        }
+      </hlm-native-select>
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-coordinator" class="text-text-secondary"
+        >Coordinator (optional)</label
+      >
+      <hlm-native-select
+        class="w-full"
+        selectId="deal-coordinator"
+        formControlName="coordinatorMemberId"
+        selectClass="h-11 bg-surface text-body"
+      >
+        <option hlmNativeSelectOption value="">No coordinator</option>
+        @for (person of options().coordinators; track person.memberId) {
+          <option hlmNativeSelectOption [value]="person.memberId">{{ person.name }}</option>
+        }
+      </hlm-native-select>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-gross" class="text-text-secondary">Gross brokerage (₹)</label>
+      <input
+        hlmInput
+        id="deal-gross"
+        inputmode="decimal"
+        formControlName="gross"
+        class="h-11 bg-surface text-body"
+      />
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="deal-share" class="text-text-secondary">LHS share (%)</label>
+      <input
+        hlmInput
+        id="deal-share"
+        inputmode="decimal"
+        formControlName="sharePercent"
+        class="h-11 bg-surface text-body"
+      />
+      <p class="text-sm text-text-muted">
+        Filled in from the type. Net brokerage = gross × share, worked out when you save.
+      </p>
+    </div>
+  </div>
+
+  <app-error-alert [message]="shownError()" />
+
+  <div class="flex flex-wrap gap-2">
+    <button
+      hlmBtn
+      type="submit"
+      class="h-11 flex-1 px-5 text-body sm:flex-none"
+      [disabled]="busy()"
+    >
+      {{ deal() ? 'Save changes' : 'Log deal' }}
+    </button>
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="h-11 flex-1 px-5 text-body sm:flex-none"
+      (click)="cancelled.emit()"
+    >
+      Cancel
+    </button>
+  </div>
+</form>
