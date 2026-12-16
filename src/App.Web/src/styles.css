@@ -9,6 +9,11 @@
     @apply bg-bg font-sans text-text antialiased;
   }
 
+  /* Keep room for the scrollbar on every page, so content doesn't shift sideways when a page grows or shrinks. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   /* Visible focus ring on every interactive element (design system: accessibility). */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
