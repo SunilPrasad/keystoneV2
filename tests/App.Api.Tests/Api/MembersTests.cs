@@ -511,21 +511,4 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         detail.Changes.SelectMany(change => change.Items).Should().NotContain(item => item.Field == "pay");
         (await response.Content.ReadAsStringAsync()).Should().NotContain("25000").And.NotContain("30000");
     }
-
-    [Fact, Trait("AC", "REQ-SETUP-003b AC-1")]
-    public async Task The_list_shows_since_when_each_member_is_in_their_pod()
-    {
-        using var setup = await SetUpAsync();
-        var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
-        var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
-        await AddAsync(setup.Admin, "Meera", Line(setup.TeamId, null, Position.SeniorManager, 90_000m));
-        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) });
-        await setup.Admin.PostAsync($"/api/members/{priya.Id}/roster", new { fromMonth = "2026-09", line = Line(setup.TeamId, setup.PodB, Position.SalesExecutive, 25_000m) });
-
-        var since = (await ListAsync(setup.Admin)).Members.ToDictionary(row => row.Name, row => row.InPodSince);
-
-        since["Rahul"].Should().Be("2026-04", "a pay rise in the same pod doesn't restart it");
-        since["Priya"].Should().Be("2026-09", "she moved to Pod B in September");
-        since["Meera"].Should().BeNull("a Senior Manager has no pod");
-    }
 }

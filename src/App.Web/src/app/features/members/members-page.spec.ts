@@ -25,7 +25,6 @@ const screen: Members = {
       inPodPay: true,
       canCloseDeals: true,
       weeklyOffDay: 'Sunday',
-      inPodSince: '2026-04',
       status: 'Leaving',
       isMe: false,
       canManage: true,
@@ -45,7 +44,6 @@ const screen: Members = {
       inPodPay: false,
       canCloseDeals: false,
       weeklyOffDay: 'Tuesday',
-      inPodSince: null,
       status: 'Working',
       isMe: false,
       canManage: true,
@@ -65,7 +63,6 @@ const screen: Members = {
       inPodPay: true,
       canCloseDeals: true,
       weeklyOffDay: 'Tuesday',
-      inPodSince: null,
       status: 'Working',
       isMe: false,
       canManage: true,
@@ -167,9 +164,7 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(text).toContain('In Pod Pay');
     expect(text).toContain('Can close deals');
     expect(text).toContain('Sunday');
-    expect(text).toContain('In pod since');
-    expect(text).toContain('Apr 2026');
-    expect(text).not.toContain('1 Apr 2026');
+    expect(text).not.toContain('1 Apr 2026'); // the joining date is on the member's page
     expect(text).toContain('Leaving');
     expect(text).not.toContain('rahul@example.com');
   });

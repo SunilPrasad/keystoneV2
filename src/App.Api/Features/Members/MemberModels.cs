@@ -28,7 +28,6 @@ public sealed record MemberRow(
     bool? InPodPay,
     bool? CanCloseDeals,
     DayOfWeek? WeeklyOffDay,
-    string? InPodSince,
     MemberStatus Status,
     bool IsMe,
     bool CanManage);
