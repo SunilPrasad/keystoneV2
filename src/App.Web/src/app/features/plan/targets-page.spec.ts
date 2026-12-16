@@ -172,6 +172,28 @@ describe('TargetsPage (REQ-PLAN-001)', () => {
     });
   });
 
+  it('explains a rupee amount entered as a multiple, without saving (AC-6)', async () => {
+    const fixture = await render();
+    clickText(fixture, 'Change target settings');
+    set(fixture, '#settings-multiple', '840000');
+
+    submit(fixture, 'Change target settings');
+    fixture.detectChanges();
+
+    expect(page(fixture).textContent).toContain('not a rupee amount');
+  });
+
+  it('explains values that do not rise, without saving (AC-6)', async () => {
+    const fixture = await render();
+    clickText(fixture, 'Change target settings');
+    set(fixture, '#settings-multiple', '12');
+
+    submit(fixture, 'Change target settings');
+    fixture.detectChanges();
+
+    expect(page(fixture).textContent).toContain('the target below excellent from (10×)');
+  });
+
   it('loads another team or month when chosen', async () => {
     const fixture = await render();
 

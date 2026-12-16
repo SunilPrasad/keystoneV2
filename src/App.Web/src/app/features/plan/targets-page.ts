@@ -156,15 +156,32 @@ export class TargetsPage implements OnInit {
   protected saveSettings(): Promise<void> {
     const screen = this.screen();
     if (!screen?.teamId) return Promise.resolve();
+    const building = this.multipleIn(this.building.value);
+    const target = this.multipleIn(this.multiple.value);
+    const excellent = this.multipleIn(this.excellent.value);
+    if (building === null || target === null || excellent === null) {
+      this.error.set(
+        'Enter each value as a multiple of Pod Pay, like 7 or 7.5, not a rupee amount (up to 1000).',
+      );
+      return Promise.resolve();
+    }
+    if (!(building < target && target < excellent)) {
+      this.error.set(
+        `Each value must be higher than the one before it: building from (${building}×) below the target (${target}×), and the target below excellent from (${excellent}×).`,
+      );
+      return Promise.resolve();
+    }
     return this.run(
-      this.api.changeSettings(
-        screen.teamId,
-        screen.month,
-        Number(this.multiple.value),
-        Number(this.building.value),
-        Number(this.excellent.value),
-      ),
+      this.api.changeSettings(screen.teamId, screen.month, target, building, excellent),
     );
+  }
+
+  /** A multiple above 0 and up to 1000, to two decimals, as the API accepts; otherwise null. */
+  private multipleIn(text: string): number | null {
+    const trimmed = text.trim();
+    if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+    const value = Number(trimmed);
+    return value > 0 && value <= 1000 ? value : null;
   }
 
   private startEditing(editing: Editing): void {
