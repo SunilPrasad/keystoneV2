@@ -26,10 +26,4 @@ public static class MemberRules
         var dot = trimmed.LastIndexOf('.');
         return at > 0 && at == trimmed.LastIndexOf('@') && dot > at + 1 && dot < trimmed.Length - 1 ? trimmed : null;
     }
-
-    /// <summary>AC-3: members join on the 1st of a month.</summary>
-    public static bool IsValidJoinDate(DateOnly date) => date.Day == 1;
-
-    /// <summary>AC-5: members leave on the last day of a month, and that month still counts in full.</summary>
-    public static bool IsValidLeaveDate(DateOnly date) => date.AddDays(1).Day == 1;
 }

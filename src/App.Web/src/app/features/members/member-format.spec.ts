@@ -13,7 +13,12 @@ describe('member change history wording (REQ-SETUP-003b)', () => {
   it('titles each kind of change', () => {
     expect(changeTitle(change('RosterChanged', '2026-11'))).toBe('Change from Nov 2026');
     expect(changeTitle(change('WeeklyOffChanged', '2027-01'))).toBe('Weekly off from Jan 2027');
-    expect(changeTitle(change('Leaving', '2027-03'))).toBe('Leaving recorded');
+    expect(changeTitle(change('RemovedFromPod', '2027-01'))).toBe(
+      'Removed from pod · out from Jan 2027',
+    );
+    expect(changeTitle(change('RemovedFromCompany', '2027-01'))).toBe(
+      'Removed from company · out from Jan 2027',
+    );
   });
 
   it('words a pay rise, a pod move and the ticks (AC-4)', () => {
@@ -34,12 +39,9 @@ describe('member change history wording (REQ-SETUP-003b)', () => {
     );
   });
 
-  it('words weekly off, leaving and joining', () => {
+  it('words weekly off and joining', () => {
     expect(changeText({ field: 'weeklyOff', before: 'TeamDefault', after: 'Sunday' })).toBe(
       'Weekly off: Team default → Sunday',
-    );
-    expect(changeText({ field: 'leftDate', before: null, after: '2026-11-30' })).toBe(
-      'Leaves on 30 Nov 2026',
     );
     expect(changeText({ field: 'joined', before: null, after: '2026-04-01' })).toBe(
       'Joined 1 Apr 2026',

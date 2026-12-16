@@ -32,7 +32,8 @@ internal static class MemberHistory
                 "roster.changed" => RosterChanged(entry, teamNames, podNames),
                 "member.updated" => DetailsEdited(entry),
                 "member.weekly_off_changed" => WeeklyOffChanged(entry),
-                "member.left" => Leaving(entry),
+                "member.removed_from_pod" => Removed(entry, MemberChangeKind.RemovedFromPod, "lastMonth"),
+                "member.removed" or "member.left" => Removed(entry, MemberChangeKind.RemovedFromCompany, "leftDate"),
                 _ => null,
             };
             if (change is null)
@@ -109,14 +110,15 @@ internal static class MemberHistory
             [new("weeklyOff", WeeklyOff(before.RootElement), WeeklyOff(after.RootElement))]);
     }
 
-    private static MemberChange Leaving(MemberAuditEntry entry)
+    /// <summary>A removal takes effect from the month after the last month that still counts the member.</summary>
+    private static MemberChange Removed(MemberAuditEntry entry, MemberChangeKind kind, string lastField)
     {
-        using var before = JsonDocument.Parse(entry.Before ?? "{}");
         using var after = JsonDocument.Parse(entry.After ?? "{}");
-        var leftDate = Text(after.RootElement, "leftDate");
-        var month = leftDate is null ? null : MonthKey.From(DateOnly.Parse(leftDate, CultureInfo.InvariantCulture)).ToString();
-        return new MemberChange(
-            MemberChangeKind.Leaving, month, entry.At, entry.By, [new("leftDate", Text(before.RootElement, "leftDate"), leftDate)]);
+        var last = Text(after.RootElement, lastField);
+        MonthKey? lastMonth = last is null ? null : last.Length == 7
+            ? MonthKey.Parse(last)
+            : MonthKey.From(DateOnly.Parse(last, CultureInfo.InvariantCulture));
+        return new MemberChange(kind, lastMonth?.AddMonths(1).ToString(), entry.At, entry.By, []);
     }
 
     private static JsonElement? Covering(JsonElement lines, MonthKey month)

@@ -10,7 +10,7 @@ const rahul: MemberDetail = {
   id: 'm1',
   name: 'Rahul',
   email: 'rahul@example.com',
-  joinedDate: '2026-04-01',
+  joinedDate: '2026-12-01',
   leftDate: null,
   currentMonth: '2026-12',
   isMe: false,
@@ -22,7 +22,7 @@ const rahul: MemberDetail = {
   history: [
     {
       id: 'l2',
-      fromMonth: '2026-11',
+      fromMonth: '2027-02',
       untilMonth: null,
       teamId: 't1',
       teamName: 'Rentals',
@@ -35,8 +35,8 @@ const rahul: MemberDetail = {
     },
     {
       id: 'l1',
-      fromMonth: '2026-04',
-      untilMonth: '2026-10',
+      fromMonth: '2026-12',
+      untilMonth: '2027-01',
       teamId: 't1',
       teamName: 'Rentals',
       podId: 'p1',
@@ -50,7 +50,7 @@ const rahul: MemberDetail = {
   changes: [
     {
       kind: 'RosterChanged',
-      fromMonth: '2026-11',
+      fromMonth: '2027-02',
       changedAt: '2026-12-17T10:42:00Z',
       changedBy: 'Asha Admin',
       items: [{ field: 'pay', before: '40000.00', after: '45000.00' }],
@@ -98,6 +98,7 @@ describe('MemberPage (REQ-SETUP-003)', () => {
     const element = page(fixture).querySelector(selector) as HTMLInputElement;
     element.value = value;
     element.dispatchEvent(new Event('input'));
+    element.dispatchEvent(new Event('change'));
     fixture.detectChanges();
   }
 
@@ -123,31 +124,42 @@ describe('MemberPage (REQ-SETUP-003)', () => {
 
   afterEach(() => http.verify());
 
-  it('lists the roster history with months, position, pod and pay (AC-9)', async () => {
-    const text = page(await render()).textContent ?? '';
+  it('shows the current details and the change planned for a coming month', async () => {
+    const fixture = await render();
+    const details = page(fixture).querySelector('section[aria-label="Current details"]');
+    const text = details?.textContent ?? '';
 
-    expect(text).toContain('From Nov 2026');
-    expect(text).toContain('Apr 2026 – Oct 2026');
-    expect(text).toContain('ASM · Rentals · Pod A');
+    expect(text).toContain('Current details');
+    expect(text).toContain('Pod A');
     expect(text).toContain('₹40,000');
-    expect(text).toContain('₹45,000');
+    expect(text).toContain('From February 2027:');
+    expect(text).toContain('ASM · Rentals · Pod A · ₹45,000');
+    expect(text).not.toContain('Dec 2026 – Jan 2027');
   });
 
   it('shows the change history with who made each change (REQ-SETUP-003b AC-3, AC-4)', async () => {
     const text = page(await render()).textContent ?? '';
 
     expect(text).toContain('Change history');
-    expect(text).toContain('Change from Nov 2026');
+    expect(text).toContain('Change from Feb 2027');
     expect(text).toContain('Pay: ₹40,000 → ₹45,000');
     expect(text).toContain('by Asha Admin');
   });
 
-  it('sends a change from a month with the current line as the starting point (AC-4)', async () => {
+  it('sends a change from this month or later, with the current line as the starting point (AC-4)', async () => {
     const fixture = await render();
     clickText(fixture, 'Change pay, position or pod');
+    const months = [...page(fixture).querySelectorAll('#change-from option')].map(
+      (option) => (option as HTMLOptionElement).value,
+    );
     set(fixture, '#change-from', '2027-01');
     set(fixture, '#change-line-pay', '50000');
 
+    expect(months[0]).toBe('2026-12');
+    expect(months).not.toContain('2026-11');
+    expect(page(fixture).textContent).toContain(
+      'From January 2027, Rahul will be ASM in Pod A on ₹50,000. December 2026 stays as it is.',
+    );
     submit(fixture, 'Change pay, position or pod');
 
     const request = http.expectOne('/api/members/m1/roster');
@@ -164,17 +176,30 @@ describe('MemberPage (REQ-SETUP-003)', () => {
     });
   });
 
-  it('records leaving on the last day of the chosen month (AC-5)', async () => {
+  it('removes from the pod from next month after saying what happens (AC-5)', async () => {
     const fixture = await render();
-    clickText(fixture, 'Record leaving');
-    set(fixture, '#left-month', '2026-11');
+    clickText(fixture, 'Remove from pod');
 
-    expect(page(fixture).textContent).toContain('Leaves on 30 Nov 2026');
-    submit(fixture, 'Record leaving');
+    const text = page(fixture).textContent ?? '';
+    expect(text).toContain('Rahul stays in the company but is in no pod from January 2027.');
+    expect(text).toContain('December 2026 still counts them as it is.');
+    expect(text).toContain('Changes planned for coming months are dropped.');
+    submit(fixture, 'Remove from pod');
 
-    expect(http.expectOne('/api/members/m1/leave').request.body).toEqual({
-      leftDate: '2026-11-30',
-    });
+    const request = http.expectOne('/api/members/m1/remove-from-pod');
+    expect(request.request.method).toBe('POST');
+  });
+
+  it('removes from the company from next month (AC-5)', async () => {
+    const fixture = await render();
+    clickText(fixture, 'Remove from company');
+
+    expect(page(fixture).textContent).toContain(
+      'Rahul is removed from the company from January 2027 and leaves the members list now.',
+    );
+    submit(fixture, 'Remove from company');
+
+    expect(http.expectOne('/api/members/m1/remove').request.method).toBe('POST');
   });
 
   it('does not offer changes to your own line (AC-2)', async () => {

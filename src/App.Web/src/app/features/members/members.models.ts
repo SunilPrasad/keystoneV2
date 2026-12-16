@@ -26,7 +26,12 @@ export interface MemberRow {
 }
 
 export type MemberChangeKind =
-  'Added' | 'RosterChanged' | 'DetailsEdited' | 'WeeklyOffChanged' | 'Leaving';
+  | 'Added'
+  | 'RosterChanged'
+  | 'DetailsEdited'
+  | 'WeeklyOffChanged'
+  | 'RemovedFromPod'
+  | 'RemovedFromCompany';
 
 /** One thing that changed. Values are plain data ("2026-11", "45000.00", "true", "Sunday") worded by the screen. */
 export interface MemberChangeItem {
@@ -112,9 +117,10 @@ export interface RosterLineRequest {
   canCloseDeals: boolean;
 }
 
+/** Members join this month. With a first line, startMonth ("yyyy-MM", this month or later) is when the pod place starts. */
 export interface AddMemberRequest {
   name: string;
   email: string;
-  joinedDate: string;
   firstLine: RosterLineRequest | null;
+  startMonth: string | null;
 }

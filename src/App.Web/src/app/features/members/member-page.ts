@@ -31,19 +31,20 @@ import {
   changeMeta,
   changeText,
   changeTitle,
-  lastDayOf,
   longDate,
   money,
-  months,
   positionLabels,
 } from './member-format';
 import { MembersApi } from './members.api';
 import { MemberDetail, MemberWeeklyOffChoice, RosterLine, TeamOption } from './members.models';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
 
-type Mode = 'view' | 'edit' | 'change' | 'leave' | 'weeklyOff';
+type Mode = 'view' | 'edit' | 'change' | 'removeFromPod' | 'removeFromCompany' | 'weeklyOff';
 
-/** REQ-SETUP-003: one member, their roster history and the changes from a month. */
+/**
+ * REQ-SETUP-003/003b: one member's current details, the changes planned for coming months, and the history.
+ * Nothing changes in a past month: changes start this month or later, and removals take effect next month.
+ */
 @Component({
   selector: 'app-member-page',
   imports: [
@@ -85,17 +86,14 @@ export class MemberPage implements OnInit {
   protected readonly name = new FormControl('', { nonNullable: true });
   protected readonly email = new FormControl('', { nonNullable: true });
   protected readonly fromMonth = new FormControl('', { nonNullable: true });
-  protected readonly leftMonth = new FormControl('', { nonNullable: true });
   protected readonly weeklyOffValue = new FormControl('', { nonNullable: true });
   protected readonly weeklyOffFrom = new FormControl('', { nonNullable: true });
   protected line = rosterLineForm();
 
   protected readonly positionLabels = positionLabels;
   protected readonly money = money;
-  protected readonly months = months;
   protected readonly longDate = longDate;
   protected readonly monthLabel = monthLabel;
-  protected readonly lastDayOf = lastDayOf;
   protected readonly changeTitle = changeTitle;
   protected readonly changeText = changeText;
   protected readonly changeMeta = changeMeta;
@@ -110,6 +108,34 @@ export class MemberPage implements OnInit {
         (line) => line.fromMonth <= month && (line.untilMonth === null || line.untilMonth >= month),
       ) ?? null
     );
+  });
+
+  /** Lines that start in a coming month: changes already planned. */
+  protected readonly planned = computed<RosterLine[]>(() => {
+    const member = this.member();
+    if (!member) return [];
+    return member.history
+      .filter((line) => line.fromMonth > member.currentMonth)
+      .sort((a, b) => a.fromMonth.localeCompare(b.fromMonth));
+  });
+
+  /** The month after this one: when a removal takes effect. */
+  protected readonly nextMonth = computed(
+    () => upcomingMonths(this.member()?.currentMonth ?? '2000-01', 2)[1],
+  );
+
+  /** In a pod this month or later, so "Remove from pod" has something to remove. */
+  protected readonly inPodLater = computed(() => {
+    const member = this.member();
+    if (!member) return false;
+    const next = this.nextMonth().value;
+    return member.history.some((line) => line.untilMonth === null || line.untilMonth >= next);
+  });
+
+  /** This month's place ends with this month and nothing follows: they're out of the pod from next month. */
+  protected readonly leavingPod = computed(() => {
+    const current = this.current();
+    return !!current && current.untilMonth === this.member()?.currentMonth && !this.inPodLater();
   });
 
   /** AC-2: the API refuses changes to your own line; the screen says so up front. */
@@ -127,6 +153,42 @@ export class MemberPage implements OnInit {
   protected readonly weeklyOffMonths = computed(() =>
     upcomingMonths(this.member()?.currentMonth ?? '2000-01'),
   );
+
+  /** "When does this start?": this month or a later one, never a past month. */
+  protected readonly startMonths = computed<Option<string>[]>(() => {
+    const options = upcomingMonths(this.member()?.currentMonth ?? '2000-01');
+    return options.map((option, index) => ({
+      value: option.value,
+      label:
+        index === 0
+          ? `This month (${option.label})`
+          : index === 1
+            ? `Next month (${option.label})`
+            : option.label,
+    }));
+  });
+
+  /** One line in Current details, for example "SE · Rentals · Pod A". */
+  protected placeText(line: RosterLine): string {
+    return `${this.positionLabels[line.position]} · ${line.teamName}${line.podName ? ' · ' + line.podName : ''}`;
+  }
+
+  /** The sentence above Save, for example "From January 2027, Rahul will be ASM in Pod A on ₹55,000. December 2026 stays as it is." */
+  protected changeSummary(): string {
+    const member = this.member();
+    const value = this.line.getRawValue();
+    const month = this.fromMonth.value;
+    if (!member || !month || !value.teamId) return '';
+    const team = this.teams().find((option) => option.id === value.teamId);
+    const pod = team?.pods.find((option) => option.id === value.podId);
+    const where = value.position === 'SeniorManager' || !pod ? team?.name : pod.name;
+    const pay = Number(value.fixedPay);
+    const payText = value.fixedPay !== '' && Number.isFinite(pay) ? ` on ${money(pay)}` : '';
+    const sentence = `From ${monthLabel(month)}, ${member.name} will be ${positionLabels[value.position]} in ${where ?? 'the team'}${payText}.`;
+    return month > member.currentMonth
+      ? `${sentence} ${monthLabel(member.currentMonth)} stays as it is.`
+      : sentence;
+  }
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
@@ -161,8 +223,6 @@ export class MemberPage implements OnInit {
           ? { ...current, fixedPay: current.fixedPay ?? undefined }
           : { position: 'SalesExecutive' },
       );
-    } else if (mode === 'leave') {
-      this.leftMonth.setValue(member.currentMonth);
     } else if (mode === 'weeklyOff') {
       this.weeklyOffValue.setValue(
         member.weeklyOffChoice === 'Day'
@@ -197,10 +257,10 @@ export class MemberPage implements OnInit {
         return this.run(
           this.api.changeFrom(member.id, this.fromMonth.value, toLineRequest(this.line)),
         );
-      case 'leave':
-        return this.run(
-          this.api.leave(member.id, this.leftMonth.value ? lastDayOf(this.leftMonth.value) : ''),
-        );
+      case 'removeFromPod':
+        return this.run(this.api.removeFromPod(member.id));
+      case 'removeFromCompany':
+        return this.run(this.api.removeFromCompany(member.id));
       case 'weeklyOff': {
         const value = this.weeklyOffValue.value;
         const choice: MemberWeeklyOffChoice =

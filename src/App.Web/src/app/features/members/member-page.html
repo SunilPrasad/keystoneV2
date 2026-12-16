@@ -14,7 +14,7 @@
 } @else if (member(); as member) {
   <app-page-header [title]="member.name" crumb="Team setup › Members" />
 
-  <ng-template #actions>
+  <ng-template #actions let-label="label">
     @if (error(); as message) {
       <div hlmAlert variant="destructive">
         <ng-icon name="lucideCircleAlert" aria-hidden="true" />
@@ -28,7 +28,7 @@
         class="h-11 flex-1 px-5 text-body md:flex-none"
         [disabled]="busy()"
       >
-        Save
+        {{ label ?? 'Save' }}
       </button>
       <button
         hlmBtn
@@ -103,12 +103,12 @@
               <dt class="text-text-muted">Joined</dt>
               <dd class="text-body">{{ longDate(member.joinedDate) }}</dd>
             </div>
-            <div>
-              <dt class="text-text-muted">Left</dt>
-              <dd class="text-body">
-                {{ member.leftDate ? longDate(member.leftDate) : 'Still working' }}
-              </dd>
-            </div>
+            @if (member.leftDate) {
+              <div>
+                <dt class="text-text-muted">Removed from company</dt>
+                <dd class="text-body">Last month {{ monthLabel(member.leftDate.slice(0, 7)) }}</dd>
+              </div>
+            }
           </dl>
           @if (member.canManage) {
             <button
@@ -125,14 +125,14 @@
       }
     </section>
 
-    <!-- Roster -->
+    <!-- Current details -->
     <section
       class="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 md:p-7"
-      aria-label="Roster"
+      aria-label="Current details"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold">Roster</h2>
-        @if (canChangeLine() && mode() === 'view') {
+        <h2 class="text-lg font-semibold">Current details</h2>
+        @if (canChangeLine() && mode() === 'view' && !member.leftDate) {
           <div class="flex flex-wrap gap-2">
             <button
               hlmBtn
@@ -143,17 +143,26 @@
             >
               Change pay, position or pod
             </button>
-            @if (!member.leftDate) {
+            @if (inPodLater()) {
               <button
                 hlmBtn
                 variant="outline"
                 type="button"
                 class="h-11 px-4 text-body"
-                (click)="start('leave')"
+                (click)="start('removeFromPod')"
               >
-                Record leaving
+                Remove from pod
               </button>
             }
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              class="h-11 px-4 text-body"
+              (click)="start('removeFromCompany')"
+            >
+              Remove from company
+            </button>
           </div>
         }
       </div>
@@ -164,83 +173,112 @@
           aria-label="Change pay, position or pod"
           (submit)="$event.preventDefault(); save()"
         >
-          <div class="flex flex-col gap-1.5 md:w-1/2">
-            <label hlmLabel for="change-from" class="text-text-secondary">From month</label>
-            <input
-              hlmInput
-              id="change-from"
-              type="month"
-              [formControl]="fromMonth"
-              class="h-11 bg-surface text-body"
-            />
-            <p class="text-sm text-text-muted">
-              Months before this keep what they had. A pay rise, promotion or pod move all start
-              here.
-            </p>
-          </div>
           <app-roster-line-fields [form]="line" [teams]="teams()" idPrefix="change-line" />
+          <div class="flex flex-col gap-1.5 md:w-1/2">
+            <label hlmLabel for="change-from" class="text-text-secondary"
+              >When does this start?</label
+            >
+            <hlm-native-select
+              class="w-full"
+              selectId="change-from"
+              [formControl]="fromMonth"
+              selectClass="h-11 bg-surface text-body"
+            >
+              @for (option of startMonths(); track option.value) {
+                <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+              }
+            </hlm-native-select>
+          </div>
+          @if (changeSummary(); as summary) {
+            <p class="rounded-control bg-surface px-4 py-3 text-body">{{ summary }}</p>
+          }
           <ng-container [ngTemplateOutlet]="actions" />
         </form>
       }
 
-      @if (is('leave')) {
+      @if (is('removeFromPod') || is('removeFromCompany')) {
         <form
           class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
-          aria-label="Record leaving"
+          [attr.aria-label]="is('removeFromPod') ? 'Remove from pod' : 'Remove from company'"
           (submit)="$event.preventDefault(); save()"
         >
-          <div class="flex flex-col gap-1.5 md:w-1/2">
-            <label hlmLabel for="left-month" class="text-text-secondary">Last month worked</label>
-            <input
-              hlmInput
-              id="left-month"
-              type="month"
-              [formControl]="leftMonth"
-              class="h-11 bg-surface text-body"
-            />
-            @if (leftMonth.value) {
-              <p class="text-sm text-text-muted">
-                Leaves on {{ longDate(lastDayOf(leftMonth.value)) }}. That month still counts in
-                full.
-              </p>
+          <p class="text-body">
+            @if (is('removeFromPod')) {
+              {{ member.name }} stays in the company but is in no pod from {{ nextMonth().label }}.
+            } @else {
+              {{ member.name }} is removed from the company from {{ nextMonth().label }} and leaves
+              the members list now.
             }
-          </div>
-          <ng-container [ngTemplateOutlet]="actions" />
+            {{ monthLabel(member.currentMonth) }} still counts them as it is.
+            @if (planned().length > 0) {
+              Changes planned for coming months are dropped.
+            }
+          </p>
+          <ng-container
+            [ngTemplateOutlet]="actions"
+            [ngTemplateOutletContext]="{
+              label: is('removeFromPod') ? 'Remove from pod' : 'Remove from company',
+            }"
+          />
         </form>
       }
 
-      @if (member.history.length > 0) {
-        <ul class="flex flex-col divide-y divide-border rounded-control border border-border">
-          @for (line of member.history; track line.id) {
-            <li class="flex flex-col gap-1 px-4 py-3 md:flex-row md:items-center md:gap-4">
-              <span class="text-sm font-semibold md:w-48"
-                >{{ months(line) }}
-                @if (line === current()) {
-                  <span
-                    class="ml-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
-                    >Now</span
-                  >
-                }
-              </span>
-              <span class="flex-1 text-body"
-                >{{ positionLabels[line.position] }} · {{ line.teamName
-                }}{{ line.podName ? ' · ' + line.podName : '' }}</span
-              >
-              <span class="text-sm text-text-muted">
-                {{ line.inPodPay ? 'In Pod Pay' : 'Not in Pod Pay' }} ·
-                {{ line.canCloseDeals ? 'Can close deals' : 'No deals' }}
-              </span>
-              @if (line.fixedPay !== null) {
-                <span class="text-body tabular-nums md:w-28 md:text-right">{{
-                  money(line.fixedPay)
-                }}</span>
-              }
-            </li>
+      @if (current(); as now) {
+        <dl class="grid gap-3 text-sm sm:grid-cols-2 md:grid-cols-3">
+          <div>
+            <dt class="text-text-muted">Team</dt>
+            <dd class="text-body">{{ now.teamName }}</dd>
+          </div>
+          <div>
+            <dt class="text-text-muted">Pod</dt>
+            <dd class="text-body">{{ now.podName ?? '—' }}</dd>
+          </div>
+          <div>
+            <dt class="text-text-muted">Position</dt>
+            <dd class="text-body">{{ positionLabels[now.position] }}</dd>
+          </div>
+          @if (now.fixedPay !== null) {
+            <div>
+              <dt class="text-text-muted">Pay</dt>
+              <dd class="text-body tabular-nums">{{ money(now.fixedPay) }}</dd>
+            </div>
           }
-        </ul>
-      } @else if (!is('change')) {
+          <div>
+            <dt class="text-text-muted">In Pod Pay</dt>
+            <dd class="text-body">{{ now.inPodPay ? 'Yes' : 'No' }}</dd>
+          </div>
+          <div>
+            <dt class="text-text-muted">Can close deals</dt>
+            <dd class="text-body">{{ now.canCloseDeals ? 'Yes' : 'No' }}</dd>
+          </div>
+        </dl>
+      } @else {
         <p class="text-sm text-text-muted">
-          Not on the roster. Someone outside sales, like an Admin, has no team or pod.
+          Not in a pod. Someone outside sales, like an Admin, has no team or pod.
+        </p>
+      }
+
+      @if (member.leftDate) {
+        <p class="text-sm text-text-muted">
+          Removed from the company: {{ monthLabel(member.leftDate.slice(0, 7)) }} is their last
+          month.
+        </p>
+      } @else if (leavingPod()) {
+        <p class="text-sm text-text-muted">
+          Out of the pod from {{ nextMonth().label }}; they stay in the company.
+        </p>
+      }
+
+      @for (line of planned(); track line.id) {
+        <p
+          class="flex flex-wrap items-baseline gap-x-2 rounded-control bg-primary/5 px-4 py-3 text-body"
+        >
+          <span class="font-semibold text-primary">From {{ monthLabel(line.fromMonth) }}:</span>
+          <span
+            >{{ placeText(line) }}{{ line.fixedPay !== null ? ' · ' + money(line.fixedPay) : '' }} ·
+            {{ line.inPodPay ? 'In Pod Pay' : 'Not in Pod Pay' }} ·
+            {{ line.canCloseDeals ? 'Can close deals' : "Can't close deals" }}</span
+          >
         </p>
       }
     </section>
