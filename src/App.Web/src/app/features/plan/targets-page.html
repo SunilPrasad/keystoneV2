@@ -1,0 +1,465 @@
+<app-page-header title="Pod targets" crumb="Plan" />
+
+<ng-template #errorBox>
+  @if (error(); as message) {
+    <div hlmAlert variant="destructive">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <p hlmAlertDescription>{{ message }}</p>
+    </div>
+  }
+</ng-template>
+
+@if (loadError(); as message) {
+  <div hlmAlert variant="destructive">
+    <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+    <p hlmAlertDescription>{{ message }}</p>
+  </div>
+} @else if (screen(); as screen) {
+  <div class="flex flex-col gap-6">
+    @if (screen.teams.length === 0) {
+      <div
+        class="flex flex-col items-center gap-3 rounded-card border border-dashed border-border-strong px-6 py-12 text-center"
+      >
+        <p class="text-body font-semibold">No pods to show yet</p>
+        <p class="max-w-sm text-sm text-text-muted">
+          Targets appear here once you're placed in a pod, or have access to a team.
+        </p>
+      </div>
+    } @else {
+      <div class="flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
+        <div class="flex flex-col gap-1.5 md:w-64">
+          <label hlmLabel for="target-team" class="text-text-secondary">Team</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="target-team"
+            [formControl]="teamControl"
+            selectClass="h-11 bg-surface text-body"
+            (change)="choose()"
+          >
+            @for (team of screen.teams; track team.id) {
+              <option hlmNativeSelectOption [value]="team.id">{{ team.name }}</option>
+            }
+          </hlm-native-select>
+        </div>
+        <div class="flex flex-col gap-1.5 md:w-72">
+          <label hlmLabel for="target-month" class="text-text-secondary">Month</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="target-month"
+            [formControl]="monthControl"
+            selectClass="h-11 bg-surface text-body"
+            (change)="choose()"
+          >
+            @for (option of months(); track option.value) {
+              <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+            }
+          </hlm-native-select>
+        </div>
+      </div>
+
+      @if (!screen.editable) {
+        <p
+          class="flex items-start gap-2 rounded-control bg-surface-subtle px-4 py-3 text-sm text-text-secondary"
+        >
+          <ng-icon name="lucideInfo" size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
+          {{ monthLabel(screen.month) }} has passed, so its targets are fixed.
+        </p>
+      }
+
+      @if (!editing()) {
+        <ng-container [ngTemplateOutlet]="errorBox" />
+      }
+
+      <div class="grid gap-4 md:grid-cols-2">
+        <!-- Team target (AC-4) -->
+        @if (screen.team; as team) {
+          <section
+            class="flex flex-col gap-3 rounded-card border border-border bg-surface p-5"
+            aria-label="Team target"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex flex-col gap-1">
+                <h2 class="text-sm font-semibold text-text-secondary">
+                  Team target · {{ monthLabel(screen.month) }}
+                </h2>
+                <p class="text-2xl font-semibold tabular-nums">
+                  {{ money(team.used) }}
+                  @if (team.override !== null) {
+                    <span class="text-sm font-normal text-text-muted">(override)</span>
+                  }
+                </p>
+                <p class="text-sm text-text-muted">
+                  Sum of pod targets: <span class="tabular-nums">{{ money(team.computed) }}</span>
+                </p>
+              </div>
+              @if (team.canSet && editing()?.kind !== 'team') {
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  class="h-11 px-4 text-body"
+                  (click)="editTeam()"
+                >
+                  Set team target
+                </button>
+              }
+            </div>
+            @if (editing()?.kind === 'team') {
+              <ng-container
+                [ngTemplateOutlet]="overrideForm"
+                [ngTemplateOutletContext]="{
+                  label: 'Team target for ' + monthLabel(screen.month),
+                  hasOverride: team.override !== null,
+                }"
+              />
+            }
+          </section>
+        }
+
+        <!-- Target settings (AC-6) -->
+        @if (screen.settings; as settings) {
+          <section
+            class="flex flex-col gap-3 rounded-card border border-border bg-surface p-5"
+            aria-label="Target settings"
+          >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex flex-col gap-1">
+                <h2 class="text-sm font-semibold text-text-secondary">Target settings</h2>
+                <p class="text-body">
+                  Target
+                  <strong class="font-semibold">{{ times(settings.targetMultiple) }}</strong> Pod
+                  Pay · building from {{ times(settings.buildingFrom) }} · excellent from
+                  {{ times(settings.excellentFrom) }}
+                </p>
+                <p class="text-sm text-text-muted">
+                  {{
+                    settings.fromMonth
+                      ? 'Since ' + monthLabel(settings.fromMonth)
+                      : 'The default for every team'
+                  }}
+                </p>
+                @for (change of settings.upcoming; track change.fromMonth) {
+                  <p class="text-sm text-primary">
+                    From {{ monthLabel(change.fromMonth) }}: target
+                    {{ times(change.targetMultiple) }}, building from
+                    {{ times(change.buildingFrom) }}, excellent from
+                    {{ times(change.excellentFrom) }}
+                  </p>
+                }
+              </div>
+              @if (settings.canChange && editing()?.kind !== 'settings') {
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  class="h-11 px-4 text-body"
+                  (click)="editSettings()"
+                >
+                  Change target settings
+                </button>
+              }
+            </div>
+            @if (editing()?.kind === 'settings') {
+              <form
+                class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
+                aria-label="Change target settings"
+                (submit)="$event.preventDefault(); saveSettings()"
+              >
+                <div class="grid gap-4 sm:grid-cols-3">
+                  <div class="flex flex-col gap-1.5">
+                    <label hlmLabel for="settings-multiple" class="text-text-secondary"
+                      >Target (× Pod Pay)</label
+                    >
+                    <input
+                      hlmInput
+                      id="settings-multiple"
+                      inputmode="decimal"
+                      [formControl]="multiple"
+                      class="h-11 bg-surface text-body"
+                    />
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label hlmLabel for="settings-building" class="text-text-secondary"
+                      >Building from (×)</label
+                    >
+                    <input
+                      hlmInput
+                      id="settings-building"
+                      inputmode="decimal"
+                      [formControl]="building"
+                      class="h-11 bg-surface text-body"
+                    />
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <label hlmLabel for="settings-excellent" class="text-text-secondary"
+                      >Excellent from (×)</label
+                    >
+                    <input
+                      hlmInput
+                      id="settings-excellent"
+                      inputmode="decimal"
+                      [formControl]="excellent"
+                      class="h-11 bg-surface text-body"
+                    />
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1.5 sm:w-1/2">
+                  <label hlmLabel for="settings-from" class="text-text-secondary"
+                    >When does this start?</label
+                  >
+                  <hlm-native-select
+                    class="w-full"
+                    selectId="settings-from"
+                    [formControl]="settingsFrom"
+                    selectClass="h-11 bg-surface text-body"
+                  >
+                    @for (option of settingsMonths(); track option.value) {
+                      <option hlmNativeSelectOption [value]="option.value">
+                        {{ option.label }}
+                      </option>
+                    }
+                  </hlm-native-select>
+                  <p class="text-sm text-text-muted">Earlier months keep their settings.</p>
+                </div>
+                <ng-container [ngTemplateOutlet]="errorBox" />
+                <div class="flex gap-2">
+                  <button
+                    hlmBtn
+                    type="submit"
+                    class="h-11 flex-1 px-5 text-body sm:flex-none"
+                    [disabled]="busy()"
+                  >
+                    Save
+                  </button>
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    class="h-11 flex-1 px-5 text-body sm:flex-none"
+                    (click)="cancel()"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            }
+          </section>
+        }
+      </div>
+
+      <!-- Pods (AC-1, AC-3, AC-7) -->
+      <section class="flex flex-col gap-3" aria-label="Pod targets">
+        <h2 class="text-sm font-semibold text-text-secondary">
+          Pods in {{ monthLabel(screen.month) }}
+        </h2>
+
+        @if (editing(); as edit) {
+          @if (edit.kind === 'pod') {
+            <div class="rounded-card border border-border bg-surface p-5">
+              <ng-container
+                [ngTemplateOutlet]="overrideForm"
+                [ngTemplateOutletContext]="{
+                  label: edit.pod.podName + ' target for ' + monthLabel(screen.month),
+                  hasOverride: edit.pod.override !== null,
+                }"
+              />
+            </div>
+          }
+        }
+
+        @if (screen.pods.length === 0) {
+          <p class="text-sm text-text-muted">This team has no pods.</p>
+        } @else {
+          <!-- Desktop: one row per pod -->
+          <div class="hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-surface-subtle text-text-secondary">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-semibold">Pod</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">ASM</th>
+                  @if (showPodPay()) {
+                    <th scope="col" class="px-4 py-3 font-semibold">Pod Pay</th>
+                  }
+                  <th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">
+                    Pod target ({{ times(screen.settings?.targetMultiple ?? 0) }})
+                  </th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Override</th>
+                  <th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">Target used</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Zones</th>
+                  @if (canSetAnyPod()) {
+                    <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+                  }
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                @for (pod of screen.pods; track pod.podId) {
+                  <tr>
+                    <td class="px-4 py-3 font-semibold whitespace-nowrap">{{ pod.podName }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-text-secondary">
+                      {{ pod.asmName ?? '—' }}
+                    </td>
+                    @if (showPodPay()) {
+                      <td class="px-4 py-3 tabular-nums">
+                        {{ pod.podPay === null ? '—' : money(pod.podPay) }}
+                      </td>
+                    }
+                    <td class="px-4 py-3 tabular-nums">{{ money(pod.computed) }}</td>
+                    <td class="px-4 py-3 tabular-nums">
+                      {{ pod.override === null ? '—' : money(pod.override) }}
+                    </td>
+                    <td class="px-4 py-3 font-semibold tabular-nums whitespace-nowrap">
+                      {{ money(pod.used) }}
+                      @if (pod.override !== null) {
+                        <span class="font-normal text-text-muted">(override)</span>
+                      }
+                    </td>
+                    <td class="px-4 py-3 text-xs text-text-secondary">
+                      <ng-container
+                        [ngTemplateOutlet]="zones"
+                        [ngTemplateOutletContext]="{ $implicit: pod }"
+                      />
+                    </td>
+                    @if (canSetAnyPod()) {
+                      <td class="px-4 py-3 text-right">
+                        @if (pod.canSet) {
+                          <button
+                            hlmBtn
+                            variant="outline"
+                            type="button"
+                            class="h-11 px-4 text-body whitespace-nowrap"
+                            (click)="editPod(pod)"
+                          >
+                            Set pod target
+                          </button>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Phone: one card per pod -->
+          <ul class="flex flex-col gap-3 md:hidden">
+            @for (pod of screen.pods; track pod.podId) {
+              <li class="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="font-semibold">{{ pod.podName }}</span>
+                  <span class="font-semibold tabular-nums"
+                    >{{ money(pod.used) }}
+                    @if (pod.override !== null) {
+                      <span class="text-sm font-normal text-text-muted">(override)</span>
+                    }
+                  </span>
+                </div>
+                <span class="text-sm text-text-secondary"
+                  >ASM: {{ pod.asmName ?? '—' }}
+                  @if (pod.podPay !== null) {
+                    · Pod Pay <span class="tabular-nums">{{ money(pod.podPay) }}</span>
+                  }
+                  · {{ times(screen.settings?.targetMultiple ?? 0) }} =
+                  <span class="tabular-nums">{{ money(pod.computed) }}</span>
+                </span>
+                <span class="text-xs text-text-secondary">
+                  <ng-container
+                    [ngTemplateOutlet]="zones"
+                    [ngTemplateOutletContext]="{ $implicit: pod }"
+                  />
+                </span>
+                @if (pod.canSet) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    class="h-11 self-start px-4 text-body"
+                    (click)="editPod(pod)"
+                  >
+                    Set pod target
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @for (pod of screen.pods; track pod.podId) {
+          @for (warning of pod.warnings; track warning) {
+            <p
+              class="flex items-start gap-2 rounded-control bg-warning-bg px-4 py-3 text-sm text-warning"
+            >
+              <ng-icon
+                name="lucideTriangleAlert"
+                size="16"
+                class="mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+              {{ warning }}
+            </p>
+          }
+        }
+      </section>
+    }
+  </div>
+
+  <ng-template #zones let-pod>
+    <span class="whitespace-nowrap">Building {{ money(pod.zones.buildingFrom) }}</span> ·
+    <span class="whitespace-nowrap">Target {{ money(pod.zones.targetFrom) }}</span> ·
+    <span class="whitespace-nowrap">Excellent {{ money(pod.zones.excellentFrom) }}</span>
+  </ng-template>
+
+  <ng-template #overrideForm let-label="label" let-hasOverride="hasOverride">
+    <form
+      class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
+      [attr.aria-label]="label"
+      (submit)="$event.preventDefault(); saveOverride()"
+    >
+      <div class="flex flex-col gap-1.5 sm:w-1/2">
+        <label hlmLabel for="override-amount" class="text-text-secondary">{{ label }} (₹)</label>
+        <input
+          hlmInput
+          id="override-amount"
+          inputmode="decimal"
+          placeholder="Leave empty to use the computed target"
+          [formControl]="amount"
+          class="h-11 bg-surface text-body"
+        />
+        <p class="text-sm text-text-muted">Applies to this month only.</p>
+      </div>
+      <ng-container [ngTemplateOutlet]="errorBox" />
+      <div class="flex flex-wrap gap-2">
+        <button
+          hlmBtn
+          type="submit"
+          class="h-11 flex-1 px-5 text-body sm:flex-none"
+          [disabled]="busy()"
+        >
+          Save
+        </button>
+        @if (hasOverride) {
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="h-11 flex-1 px-5 text-body sm:flex-none"
+            [disabled]="busy()"
+            (click)="saveOverride(true)"
+          >
+            Clear override
+          </button>
+        }
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          class="h-11 flex-1 px-5 text-body sm:flex-none"
+          (click)="cancel()"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  </ng-template>
+} @else {
+  <p class="text-body text-text-muted">Loading…</p>
+}

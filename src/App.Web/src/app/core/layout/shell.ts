@@ -7,6 +7,7 @@ import {
   lucideContact,
   lucideHouse,
   lucideLogOut,
+  lucideTarget,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { catchError, of } from 'rxjs';
@@ -26,7 +27,14 @@ interface NavItem {
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIcon],
   providers: [
-    provideIcons({ lucideBuilding2, lucideContact, lucideHouse, lucideLogOut, lucideUsers }),
+    provideIcons({
+      lucideBuilding2,
+      lucideContact,
+      lucideHouse,
+      lucideLogOut,
+      lucideTarget,
+      lucideUsers,
+    }),
   ],
   templateUrl: './shell.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +68,12 @@ export class Shell {
       label: 'Members',
       path: '/team-setup/members',
       icon: 'lucideContact',
+      permission: 'members.view',
+    },
+    {
+      label: 'Targets',
+      path: '/plan/targets',
+      icon: 'lucideTarget',
       permission: 'members.view',
     },
   ];
