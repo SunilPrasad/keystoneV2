@@ -15,7 +15,7 @@ internal sealed class PermissionConfiguration : IEntityTypeConfiguration<Permiss
         builder.Property(permission => permission.Name).HasMaxLength(200);
         builder.Property(permission => permission.IsSensitive).HasDefaultValue(false);
 
-        // The foundation actions (REQ-PLAT-001). Feature requirements add their own in later migrations.
+        // The foundation actions (REQ-PLAT-001), then each feature's own.
         builder.HasData(
             new Permission { Code = "members.view", Name = "View members" },
             new Permission { Code = "members.manage", Name = "Add, edit and remove members" },
@@ -29,6 +29,9 @@ internal sealed class PermissionConfiguration : IEntityTypeConfiguration<Permiss
             },
             new Permission { Code = "invitations.manage", Name = "Send and cancel invitations" },
             new Permission { Code = "audit_log.view", Name = "View the audit log" },
-            new Permission { Code = "settings.manage", Name = "Change company settings" });
+            new Permission { Code = "settings.manage", Name = "Change company settings" },
+
+            // REQ-PLAN-001
+            new Permission { Code = "targets.set", Name = "Set targets" });
     }
 }

@@ -29,15 +29,10 @@ public sealed class CompanyCalendarService(KeystoneDbContext database, TimeProvi
 }
 
 /// <summary>
-/// REQ-SETUP-001 AC-4: the financial-year start is locked once any target or deal exists. Targets and deals don't
-/// exist yet, so this always answers "not locked"; the Plan and Deals features replace it with a real check.
+/// REQ-SETUP-001 AC-4: the financial-year start is locked once any target or deal exists. The Plan feature's
+/// TargetsOrDealsLock answers it.
 /// </summary>
 public interface IFinancialYearLock
 {
     Task<bool> IsLockedAsync(CancellationToken cancellationToken);
-}
-
-public sealed class NoTargetsOrDealsYetLock : IFinancialYearLock
-{
-    public Task<bool> IsLockedAsync(CancellationToken cancellationToken) => Task.FromResult(false);
 }

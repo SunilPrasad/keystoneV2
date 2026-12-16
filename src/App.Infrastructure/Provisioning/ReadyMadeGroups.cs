@@ -12,7 +12,7 @@ public static class ReadyMadeGroups
 
     public static IReadOnlyList<(string Name, IReadOnlyList<(string Code, PermissionScope Scope)> Permissions)> Editable { get; } =
     [
-        ("Senior Manager", [("members.view", PermissionScope.Team), ("salaries.view", PermissionScope.Team)]),
+        ("Senior Manager", [("members.view", PermissionScope.Team), ("salaries.view", PermissionScope.Team), ("targets.set", PermissionScope.Team)]),
         ("ASM", [("members.view", PermissionScope.Pod)]),
         ("SE", [("members.view", PermissionScope.Own)]),
         ("SC", [("members.view", PermissionScope.Pod)]),

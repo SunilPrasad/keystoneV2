@@ -11,4 +11,5 @@ public static class PermissionCodes
     public const string InvitationsManage = "invitations.manage";
     public const string AuditLogView = "audit_log.view";
     public const string SettingsManage = "settings.manage";
+    public const string TargetsSet = "targets.set";
 }

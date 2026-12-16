@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 
 using App.Api.Features.Company;
 using App.Api.Features.Members;
+using App.Api.Features.Plan;
 using App.Api.Features.SignIn;
 using App.Api.Features.Teams;
 using App.Api.Platform.Audit;
@@ -27,7 +28,8 @@ builder.Services.AddKeystonePermissions();
 builder.Services.AddScoped<AuditLog>();
 builder.Services.AddScoped<CompanyCalendarService>();
 builder.Services.AddScoped<MemberRequest>();
-builder.Services.AddScoped<IFinancialYearLock, NoTargetsOrDealsYetLock>();
+builder.Services.AddScoped<IFinancialYearLock, TargetsOrDealsLock>();
+builder.Services.AddScoped<TargetRequest>();
 builder.Services.AddSingleton<IValidator<UpdateCompanySettingsRequest>, UpdateCompanySettingsValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -46,6 +48,7 @@ app.MapSignInEndpoints();
 app.MapCompanyEndpoints();
 app.MapTeamEndpoints();
 app.MapMemberEndpoints();
+app.MapTargetEndpoints();
 
 app.Run();
 

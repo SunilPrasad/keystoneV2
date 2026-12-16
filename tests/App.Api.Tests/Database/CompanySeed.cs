@@ -50,6 +50,10 @@ public sealed record CompanySeed(
               values (@tenant, @group, @member);
             insert into invitations (tenant_id, id, member_id, email, token_hash, status, expires_at)
               values (@tenant, @invitation, @member, @email, @token_hash, 'Pending', now() + interval '7 days');
+            insert into team_target_settings (tenant_id, team_id, from_month, target_multiple, building_from, excellent_from)
+              values (@tenant, @team, date '2026-04-01', 7, 5, 10);
+            insert into target_overrides (tenant_id, id, team_id, pod_id, month, amount)
+              values (@tenant, gen_random_uuid(), @team, @pod, date '2026-04-01', 350000);
             insert into audit_log (tenant_id, id, action, entity_type, entity_id)
               values (@tenant, @audit, 'member.added', 'member', @member);
             """,
