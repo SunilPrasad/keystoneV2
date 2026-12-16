@@ -1,0 +1,52 @@
+<form
+  class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
+  [attr.aria-label]="label()"
+  (submit)="$event.preventDefault(); save()"
+>
+  <div class="flex max-w-sm flex-col gap-1.5">
+    <label hlmLabel for="override-amount" class="text-text-secondary">{{ label() }} (₹)</label>
+    <p id="override-help" class="text-sm text-text-muted">
+      Applies to this month only. Leave it empty to use the computed target.
+    </p>
+    <input
+      hlmInput
+      id="override-amount"
+      inputmode="decimal"
+      aria-describedby="override-help"
+      [formControl]="amount"
+      class="h-11 bg-surface text-body"
+    />
+  </div>
+  <app-error-alert [message]="shownError()" />
+  <div class="flex flex-wrap gap-2">
+    <button
+      hlmBtn
+      type="submit"
+      class="h-11 flex-1 px-5 text-body sm:flex-none"
+      [disabled]="busy()"
+    >
+      Save
+    </button>
+    @if (current() !== null) {
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        class="h-11 flex-1 px-5 text-body sm:flex-none"
+        [disabled]="busy()"
+        (click)="clear()"
+      >
+        Clear override
+      </button>
+    }
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      class="h-11 flex-1 px-5 text-body sm:flex-none"
+      (click)="cancelled.emit()"
+    >
+      Cancel
+    </button>
+  </div>
+</form>

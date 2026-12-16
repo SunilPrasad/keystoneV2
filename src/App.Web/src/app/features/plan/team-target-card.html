@@ -1,0 +1,42 @@
+<section
+  class="flex flex-col gap-3 rounded-card border border-border bg-surface p-5"
+  aria-label="Team target"
+>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h2 class="text-sm font-semibold text-text-secondary">
+        Team target · {{ monthLabel(month()) }}
+      </h2>
+      <p class="text-2xl font-semibold tabular-nums">
+        {{ money(team().used) }}
+        @if (team().override !== null) {
+          <span class="text-sm font-normal text-text-muted">(override)</span>
+        }
+      </p>
+      <p class="text-sm text-text-muted">
+        Sum of pod targets: <span class="tabular-nums">{{ money(team().computed) }}</span>
+      </p>
+    </div>
+    @if (team().canSet && !editing()) {
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        class="h-11 px-4 text-body"
+        (click)="edit.emit()"
+      >
+        Set team target
+      </button>
+    }
+  </div>
+  @if (editing()) {
+    <app-target-override-form
+      [label]="'Team target for ' + monthLabel(month())"
+      [current]="team().override"
+      [busy]="busy()"
+      [error]="error()"
+      (saved)="saved.emit($event)"
+      (cancelled)="cancelled.emit()"
+    />
+  }
+</section>

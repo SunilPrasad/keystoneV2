@@ -16,6 +16,12 @@ Non-negotiable:
 8. Every commit cites its requirement ID (`REQ-…`); update `/specs/traceability.md`.
 9. Every screen and UI component follows `/specs/design-system.md` (Indigo accent, Inter, Spartan UI + Tailwind, phone first). Use the tokens, the Spartan components in `src/app/shared/helm/` and the shared components in `src/app/shared/ui/`. Never add PrimeNG (it needs a licence key from v22). Never write raw colours, font sizes or one-off styles, and don't wait to be asked.
 
+10. Keep code small and found by feature, so a person can read it:
+    - **API:** one folder per feature under `src/App.Api/Features`. The main `XxxEndpoints.cs` holds the routes and messages; each action lives in its own partial file (`XxxEndpoints.Read.cs`, `XxxEndpoints.Roster.cs`, ...). Shared per-request context and locks get their own files.
+    - **Web:** one folder per feature under `src/app/features`. A page loads data and calls the API; each section of the screen is its own component that takes inputs and emits what the user did (for example `team-target-card`, `pod-targets-table`). Anything two features use goes in `src/app/shared/ui`.
+    - Never copy a helper: put it once in `App.Domain` (for example `MonthKey.TryParse`), `App.Api/Platform`, or `shared/`.
+    - As a guide, a file over about 250 lines is a sign to split it.
+
 Specs live in `/specs`; the glossary is `/specs/glossary.md`.
 
 Local tooling: .NET 10 SDK, EF Core 10 (`dotnet tool restore`, then `dotnet ef`). Database tests need either Docker (Testcontainers, engine API 1.44 or later) or a PostgreSQL 16+ superuser connection string in the `KEYSTONE_TEST_DB` environment variable. With an older Docker engine, start PostgreSQL yourself and use the variable:
