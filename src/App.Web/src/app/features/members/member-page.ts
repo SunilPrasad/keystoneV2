@@ -27,7 +27,16 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { problemMessage } from '../../core/problem';
 import { DayOfWeek, Option, monthLabel, upcomingMonths, weekDays } from '../../shared/calendar';
 import { PageHeader } from '../../shared/ui/page-header';
-import { lastDayOf, longDate, money, months, positionLabels } from './member-format';
+import {
+  changeMeta,
+  changeText,
+  changeTitle,
+  lastDayOf,
+  longDate,
+  money,
+  months,
+  positionLabels,
+} from './member-format';
 import { MembersApi } from './members.api';
 import { MemberDetail, MemberWeeklyOffChoice, RosterLine, TeamOption } from './members.models';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
@@ -87,6 +96,9 @@ export class MemberPage implements OnInit {
   protected readonly longDate = longDate;
   protected readonly monthLabel = monthLabel;
   protected readonly lastDayOf = lastDayOf;
+  protected readonly changeTitle = changeTitle;
+  protected readonly changeText = changeText;
+  protected readonly changeMeta = changeMeta;
 
   /** The line that covers this month, if any. */
   protected readonly current = computed<RosterLine | null>(() => {

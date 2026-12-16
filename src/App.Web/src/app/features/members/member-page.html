@@ -245,6 +245,44 @@
       }
     </section>
 
+    <!-- Change history -->
+    <section
+      class="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 md:p-7"
+      aria-label="Change history"
+    >
+      <h2 class="text-lg font-semibold">Change history</h2>
+      @if (member.changes.length > 0) {
+        <ol class="flex flex-col">
+          @for (change of member.changes; track $index; let last = $last) {
+            <li class="relative flex gap-4 pb-5" [class.pb-0]="last">
+              @if (!last) {
+                <span
+                  class="absolute top-4 bottom-0 left-1.5 w-px bg-border"
+                  aria-hidden="true"
+                ></span>
+              }
+              <span
+                class="mt-1.5 size-3 shrink-0 rounded-full border-2 border-primary bg-surface"
+              ></span>
+              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                  <span class="font-semibold">{{ changeTitle(change) }}</span>
+                  <span class="text-sm text-text-muted">{{ changeMeta(change) }}</span>
+                </div>
+                <ul class="flex flex-col gap-0.5 text-body text-text-secondary">
+                  @for (item of change.items; track item.field) {
+                    <li>{{ changeText(item) }}</li>
+                  }
+                </ul>
+              </div>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="text-sm text-text-muted">No changes recorded yet.</p>
+      }
+    </section>
+
     <!-- Weekly off day -->
     <section
       class="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 md:p-7"

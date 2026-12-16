@@ -47,6 +47,15 @@ const rahul: MemberDetail = {
       canCloseDeals: true,
     },
   ],
+  changes: [
+    {
+      kind: 'RosterChanged',
+      fromMonth: '2026-11',
+      changedAt: '2026-12-17T10:42:00Z',
+      changedBy: 'Asha Admin',
+      items: [{ field: 'pay', before: '40000.00', after: '45000.00' }],
+    },
+  ],
   warnings: [],
 };
 
@@ -122,6 +131,15 @@ describe('MemberPage (REQ-SETUP-003)', () => {
     expect(text).toContain('ASM · Rentals · Pod A');
     expect(text).toContain('₹40,000');
     expect(text).toContain('₹45,000');
+  });
+
+  it('shows the change history with who made each change (REQ-SETUP-003b AC-3, AC-4)', async () => {
+    const text = page(await render()).textContent ?? '';
+
+    expect(text).toContain('Change history');
+    expect(text).toContain('Change from Nov 2026');
+    expect(text).toContain('Pay: ₹40,000 → ₹45,000');
+    expect(text).toContain('by Asha Admin');
   });
 
   it('sends a change from a month with the current line as the starting point (AC-4)', async () => {

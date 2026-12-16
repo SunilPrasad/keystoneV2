@@ -25,6 +25,10 @@ public sealed record MemberRow(
     string? PodName,
     Position? Position,
     decimal? FixedPay,
+    bool? InPodPay,
+    bool? CanCloseDeals,
+    DayOfWeek? WeeklyOffDay,
+    MemberStatus Status,
     bool IsMe,
     bool CanManage);
 
@@ -51,7 +55,28 @@ public sealed record MemberDetail(
     DayOfWeek? WeeklyOffDay,
     IReadOnlyList<MemberWeeklyOffChangeResponse> UpcomingWeeklyOffChanges,
     IReadOnlyList<RosterLineResponse> History,
+    IReadOnlyList<MemberChange> Changes,
     IReadOnlyList<string> Warnings);
+
+/// <summary>What kind of change a history entry records (REQ-SETUP-003b).</summary>
+public enum MemberChangeKind
+{
+    Added,
+    RosterChanged,
+    DetailsEdited,
+    WeeklyOffChanged,
+    Leaving,
+}
+
+/// <summary>
+/// One entry in a member's change history, newest first. Items are what changed; values are plain data
+/// ("2026-11", "45000.00", "Pod A", "Manager", "true", "Sunday", "TeamDefault") for the screen to word and format.
+/// </summary>
+public sealed record MemberChange(
+    MemberChangeKind Kind, string? FromMonth, DateTimeOffset ChangedAt, string? ChangedBy, IReadOnlyList<MemberChangeItem> Items);
+
+/// <summary>Field is one of: joined, team, pod, position, pay, inPodPay, canCloseDeals, name, email, weeklyOff, leftDate.</summary>
+public sealed record MemberChangeItem(string Field, string? Before, string? After);
 
 public sealed record MemberWeeklyOffChangeResponse(string FromMonth, MemberWeeklyOffChoice Choice, DayOfWeek? Day);
 

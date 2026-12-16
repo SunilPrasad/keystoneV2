@@ -143,38 +143,111 @@
         Everyone ({{ screen.members.length }})
       </h2>
       @if (screen.members.length > 0) {
+        <!-- Desktop: one table row per member -->
+        <div class="hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-surface-subtle text-text-secondary">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-semibold">Name</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Team · Pod</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Position</th>
+                @if (showPay()) {
+                  <th scope="col" class="px-4 py-3 text-right font-semibold">Fixed pay</th>
+                }
+                <th scope="col" class="px-4 py-3 font-semibold">In Pod Pay</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Can close deals</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Weekly off</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Joined</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              @for (member of screen.members; track member.id) {
+                <tr class="hover:bg-surface-subtle">
+                  <td class="px-4 py-3">
+                    <a
+                      [routerLink]="['/team-setup/members', member.id]"
+                      class="font-semibold text-primary hover:underline"
+                      >{{ member.name }}</a
+                    >
+                    @if (member.isMe) {
+                      <span class="text-text-muted"> (you)</span>
+                    }
+                  </td>
+                  <td class="px-4 py-3 text-text-secondary">{{ placement(member) }}</td>
+                  <td class="px-4 py-3 text-text-secondary">
+                    {{ member.position ? positionLabels[member.position] : '—' }}
+                  </td>
+                  @if (showPay()) {
+                    <td class="px-4 py-3 text-right tabular-nums">
+                      {{ member.fixedPay === null ? '—' : money(member.fixedPay) }}
+                    </td>
+                  }
+                  <td class="px-4 py-3 text-text-secondary">{{ yesNo(member.inPodPay) }}</td>
+                  <td class="px-4 py-3 text-text-secondary">{{ yesNo(member.canCloseDeals) }}</td>
+                  <td class="px-4 py-3 text-text-secondary">{{ member.weeklyOffDay ?? 'None' }}</td>
+                  <td class="px-4 py-3 whitespace-nowrap text-text-secondary">
+                    {{ longDate(member.joinedDate) }}
+                  </td>
+                  <td class="px-4 py-3">
+                    <span [class]="statusClass[member.status]">{{ member.status }}</span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Phone: one card per member -->
         <ul
-          class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
+          class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface md:hidden"
         >
           @for (member of screen.members; track member.id) {
             <li>
               <a
                 [routerLink]="['/team-setup/members', member.id]"
-                class="flex min-h-14 flex-col gap-1 px-4 py-3 hover:bg-surface-subtle md:flex-row md:items-center md:gap-4"
+                class="flex min-h-14 flex-col gap-1.5 px-4 py-3"
               >
-                <span class="flex-1 truncate font-semibold text-primary"
-                  >{{ member.name }}
-                  @if (member.isMe) {
-                    <span class="text-sm font-normal text-text-muted">(you)</span>
+                <span class="flex items-center justify-between gap-3">
+                  <span class="truncate font-semibold text-primary"
+                    >{{ member.name }}
+                    @if (member.isMe) {
+                      <span class="text-sm font-normal text-text-muted">(you)</span>
+                    }
+                  </span>
+                  <span [class]="statusClass[member.status]">{{ member.status }}</span>
+                </span>
+                <span class="text-sm text-text-secondary"
+                  >{{ placement(member) }}
+                  @if (member.position) {
+                    · {{ positionLabels[member.position] }}
+                  }
+                  @if (member.fixedPay !== null) {
+                    · <span class="tabular-nums">{{ money(member.fixedPay) }}</span>
                   }
                 </span>
-                <span class="text-sm text-text-secondary md:w-56">
-                  @if (member.teamName) {
-                    {{ member.teamName }}{{ member.podName ? ' · ' + member.podName : '' }}
-                  } @else if (member.leftDate) {
-                    Left
-                  } @else {
-                    Not on the roster
+                <span class="flex flex-wrap gap-1.5">
+                  @if (member.inPodPay) {
+                    <span
+                      class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+                      >In Pod Pay</span
+                    >
                   }
+                  @if (member.canCloseDeals) {
+                    <span
+                      class="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
+                      >Can close deals</span
+                    >
+                  }
+                  <span
+                    class="rounded-full bg-surface-subtle px-2 py-0.5 text-xs text-text-secondary"
+                    >Off: {{ member.weeklyOffDay ?? 'None' }}</span
+                  >
+                  <span
+                    class="rounded-full bg-surface-subtle px-2 py-0.5 text-xs text-text-secondary"
+                    >Joined {{ longDate(member.joinedDate) }}</span
+                  >
                 </span>
-                <span class="text-sm text-text-secondary md:w-32">{{
-                  member.position ? positionLabels[member.position] : ''
-                }}</span>
-                @if (member.fixedPay !== null) {
-                  <span class="text-sm tabular-nums text-text-secondary md:w-28 md:text-right">{{
-                    money(member.fixedPay)
-                  }}</span>
-                }
               </a>
             </li>
           }

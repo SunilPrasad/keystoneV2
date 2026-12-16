@@ -81,8 +81,15 @@ public static class MemberEndpoints
             .ToListAsync(cancellationToken);
         var lines = await database.Roster.AsNoTracking()
             .Where(line => line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
-            .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.Position, line.FixedPay, line.InPodPay })
+            .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.Position, line.FixedPay, line.InPodPay, line.CanCloseDeals })
             .ToListAsync(cancellationToken);
+
+        // Weekly off this month: the member's own change, else their team's, else the company's (three queries in all).
+        var companyDays = await CompanyWeeklyOffAsync(database, cancellationToken);
+        var teamDays = (await database.TeamWeeklyOff.AsNoTracking().ToListAsync(cancellationToken))
+            .ToLookup(row => row.TeamId, row => new TeamWeeklyOffChange(MonthKey.FromFirstDay(row.FromMonth), row.Choice, row.DayOfWeek));
+        var memberDays = (await database.MemberWeeklyOff.AsNoTracking().ToListAsync(cancellationToken))
+            .ToLookup(row => row.MemberId, row => new MemberWeeklyOffChange(MonthKey.FromFirstDay(row.FromMonth), row.Choice, row.DayOfWeek));
         var teams = await database.Teams.AsNoTracking().OrderBy(team => team.Name).Select(team => new { team.Id, team.Name }).ToListAsync(cancellationToken);
         var pods = await database.Pods.AsNoTracking().OrderBy(pod => pod.Name).Select(pod => new { pod.Id, pod.TeamId, pod.Name }).ToListAsync(cancellationToken);
         var teamNames = teams.ToDictionary(team => team.Id, team => team.Name);
@@ -112,6 +119,13 @@ public static class MemberEndpoints
                 line?.PodId is { } podId ? podNames.GetValueOrDefault(podId) : null,
                 line?.Position,
                 line is not null && access.CanViewPay(placement) ? line.FixedPay : null,
+                line?.InPodPay,
+                line?.CanCloseDeals,
+                MemberWeeklyOffSchedule.DayFor(
+                    month,
+                    memberDays[member.Id],
+                    line is null ? WeeklyOffSchedule.DayFor(month, companyDays) : TeamWeeklyOffSchedule.DayFor(month, teamDays[line.TeamId], companyDays)),
+                MemberRules.StatusFor(member.LeftDate, month),
                 member.Id == access.Viewer.MemberId,
                 access.CanManage(placement)));
         }
@@ -183,6 +197,8 @@ public static class MemberEndpoints
         var podNames = await database.Pods.IgnoreQueryFilters([KeystoneDbContext.SoftDeleteFilter]).AsNoTracking()
             .Where(pod => podIds.Contains(pod.Id)).ToDictionaryAsync(pod => pod.Id, pod => pod.Name, cancellationToken);
 
+        var changes = await ChangesAsync(database, member.Id, canViewPay, cancellationToken);
+
         var weeklyOff = (await database.MemberWeeklyOff.AsNoTracking().Where(row => row.MemberId == member.Id).ToListAsync(cancellationToken))
             .Select(row => new MemberWeeklyOffChange(MonthKey.FromFirstDay(row.FromMonth), row.Choice, row.DayOfWeek))
             .ToList();
@@ -222,7 +238,35 @@ public static class MemberEndpoints
                 canViewPay ? line.FixedPay : null,
                 line.InPodPay,
                 line.CanCloseDeals)).ToList(),
+            changes,
             warnings);
+    }
+
+    /// <summary>REQ-SETUP-003b: the member's change history, from the audit log, with who made each change.</summary>
+    private static async Task<IReadOnlyList<MemberChange>> ChangesAsync(
+        KeystoneDbContext database, Guid memberId, bool canViewPay, CancellationToken cancellationToken)
+    {
+        string[] actions = ["member.created", "roster.changed", "member.updated", "member.weekly_off_changed", "member.left"];
+        var entries = await database.AuditLog.AsNoTracking()
+            .Where(entry => entry.EntityType == "member" && entry.EntityId == memberId && actions.Contains(entry.Action))
+            .Select(entry => new { entry.Action, entry.Before, entry.After, entry.CreatedAt, entry.CreatedBy })
+            .ToListAsync(cancellationToken);
+
+        // Names of whoever made the changes, and of teams and pods the lines mention, removed ones included.
+        var actorIds = entries.Where(entry => entry.CreatedBy != null).Select(entry => entry.CreatedBy!.Value).Distinct().ToList();
+        var actors = await database.Members.IgnoreQueryFilters([KeystoneDbContext.SoftDeleteFilter]).AsNoTracking()
+            .Where(row => actorIds.Contains(row.Id)).ToDictionaryAsync(row => row.Id, row => row.Name, cancellationToken);
+        var teams = await database.Teams.IgnoreQueryFilters([KeystoneDbContext.SoftDeleteFilter]).AsNoTracking()
+            .ToDictionaryAsync(team => team.Id, team => team.Name, cancellationToken);
+        var pods = await database.Pods.IgnoreQueryFilters([KeystoneDbContext.SoftDeleteFilter]).AsNoTracking()
+            .ToDictionaryAsync(pod => pod.Id, pod => pod.Name, cancellationToken);
+
+        return MemberHistory.Build(
+            entries.Select(entry => new MemberAuditEntry(
+                entry.Action, entry.Before, entry.After, entry.CreatedAt, entry.CreatedBy is { } by ? actors.GetValueOrDefault(by) : null)),
+            teams,
+            pods,
+            canViewPay);
     }
 
     // ---- Change ----
@@ -551,10 +595,13 @@ public static class MemberEndpoints
         return database.Members.AnyAsync(row => row.Email.ToLower() == lower && row.Id != exceptId, cancellationToken);
     }
 
+    private static async Task<List<WeeklyOffChange>> CompanyWeeklyOffAsync(KeystoneDbContext database, CancellationToken cancellationToken) =>
+        (await database.CompanyWeeklyOff.AsNoTracking().ToListAsync(cancellationToken))
+            .Select(row => new WeeklyOffChange(MonthKey.FromFirstDay(row.FromMonth), row.DayOfWeek)).ToList();
+
     private static async Task<DayOfWeek?> TeamDayAsync(KeystoneDbContext database, Guid? teamId, MonthKey month, CancellationToken cancellationToken)
     {
-        var company = (await database.CompanyWeeklyOff.AsNoTracking().ToListAsync(cancellationToken))
-            .Select(row => new WeeklyOffChange(MonthKey.FromFirstDay(row.FromMonth), row.DayOfWeek)).ToList();
+        var company = await CompanyWeeklyOffAsync(database, cancellationToken);
         if (teamId is not { } team)
         {
             return WeeklyOffSchedule.DayFor(month, company);
