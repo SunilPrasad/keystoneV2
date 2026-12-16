@@ -96,10 +96,12 @@ public sealed class InvitationAuditAndSharedTableTests(DatabaseFixture database)
 
     [Theory, Trait("AC", "AC-4.3")]
     [InlineData("update tenants set name = 'Renamed'")]
-    [InlineData("insert into tenants (name, status, time_zone, financial_year_start_month) values ('X', 'Active', 'UTC', 4)")]
+    [InlineData("insert into tenants (name, status) values ('X', 'Active')")]
+    [InlineData("delete from logins")]
+    [InlineData("delete from login_sessions")]
     [InlineData("update permissions set name = 'Renamed'")]
     [InlineData("insert into permissions (code, name, is_sensitive) values ('x.y', 'X', false)")]
-    public async Task The_application_cannot_change_companies_or_permissions(string sql)
+    public async Task The_application_cannot_change_companies_or_permissions_or_delete_logins(string sql)
     {
         var company = await CompanySeed.CreateAsync(database);
         await using var connection = await database.OpenAppConnectionAsync(company.TenantId);

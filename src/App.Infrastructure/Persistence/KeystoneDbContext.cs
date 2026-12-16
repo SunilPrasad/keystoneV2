@@ -44,6 +44,16 @@ public sealed class KeystoneDbContext(
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
 
+    public DbSet<CompanySettings> CompanySettings => Set<CompanySettings>();
+
+    public DbSet<CompanyWeeklyOff> CompanyWeeklyOff => Set<CompanyWeeklyOff>();
+
+    /// <summary>Platform table (the sign-in directory): not filtered by company. Use only through the sign-in service.</summary>
+    public DbSet<Login> Logins => Set<Login>();
+
+    /// <summary>Platform table: not filtered by company. Use only through the sign-in service.</summary>
+    public DbSet<LoginSession> LoginSessions => Set<LoginSession>();
+
     // Read by the query filters on every query, so the current company is a parameter, not a constant.
     private Guid? CurrentTenantId => tenantContext.TenantId;
 

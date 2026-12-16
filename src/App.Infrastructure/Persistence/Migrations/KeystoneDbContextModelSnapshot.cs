@@ -85,6 +85,99 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.ToTable("audit_log", (string)null);
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.CompanySettings", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("FinancialYearStartMonth")
+                        .HasColumnType("integer")
+                        .HasColumnName("financial_year_start_month");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("time_zone");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("TenantId")
+                        .HasName("pk_company_settings");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_company_settings_tenant_id_created_by");
+
+                    b.HasIndex("TenantId", "UpdatedBy")
+                        .HasDatabaseName("ix_company_settings_tenant_id_updated_by");
+
+                    b.ToTable("company_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_company_settings_financial_year_start_month", "financial_year_start_month between 1 and 12");
+                        });
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.CompanyWeeklyOff", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("FromMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("from_month");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<short?>("DayOfWeek")
+                        .HasColumnType("smallint")
+                        .HasColumnName("day_of_week");
+
+                    b.HasKey("TenantId", "FromMonth")
+                        .HasName("pk_company_weekly_off");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_company_weekly_off_tenant_id_created_by");
+
+                    b.ToTable("company_weekly_off", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_company_weekly_off_day_of_week", "day_of_week between 0 and 6");
+
+                            t.HasCheckConstraint("ck_company_weekly_off_from_month", "extract(day from from_month) = 1");
+                        });
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Invitation", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -157,6 +250,101 @@ namespace App.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Login", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_count");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_until");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("normalized_email");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_logins");
+
+                    b.HasIndex("NormalizedEmail")
+                        .IsUnique()
+                        .HasDatabaseName("ix_logins_normalized_email");
+
+                    b.HasIndex("TenantId", "MemberId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_logins_tenant_id_member_id");
+
+                    b.ToTable("logins", (string)null);
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.LoginSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<Guid>("LoginId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("login_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_login_sessions");
+
+                    b.HasIndex("LoginId")
+                        .HasDatabaseName("ix_login_sessions_login_id");
+
+                    b.ToTable("login_sessions", (string)null);
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Member", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -168,11 +356,6 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
-
-                    b.Property<string>("Auth0Id")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("auth0_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -217,11 +400,6 @@ namespace App.Infrastructure.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id")
                         .HasName("pk_members");
-
-                    b.HasIndex("TenantId", "Auth0Id")
-                        .IsUnique()
-                        .HasDatabaseName("ix_members_tenant_id_auth0_id")
-                        .HasFilter("auth0_id is not null and deleted_at is null");
 
                     b.HasIndex("TenantId", "CreatedBy")
                         .HasDatabaseName("ix_members_tenant_id_created_by");
@@ -692,10 +870,6 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
-                    b.Property<int>("FinancialYearStartMonth")
-                        .HasColumnType("integer")
-                        .HasColumnName("financial_year_start_month");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -708,19 +882,11 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
-                    b.Property<string>("TimeZone")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("time_zone");
-
                     b.HasKey("Id")
                         .HasName("pk_tenants");
 
                     b.ToTable("tenants", null, t =>
                         {
-                            t.HasCheckConstraint("ck_tenants_financial_year_start_month", "financial_year_start_month between 1 and 12");
-
                             t.HasCheckConstraint("ck_tenants_status", "status in ('Active', 'Suspended')");
                         });
                 });
@@ -739,6 +905,44 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "CreatedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_audit_log_members_tenant_id_created_by");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.CompanySettings", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_settings_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_company_settings_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_company_settings_members_tenant_id_updated_by");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.CompanyWeeklyOff", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_company_weekly_off_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_company_weekly_off_members_tenant_id_created_by");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Invitation", b =>
@@ -762,6 +966,33 @@ namespace App.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_invitations_members_tenant_id_member_id");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Login", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_logins_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_logins_members_tenant_id_member_id");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.LoginSession", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Login", null)
+                        .WithMany()
+                        .HasForeignKey("LoginId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_login_sessions_logins_login_id");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Member", b =>

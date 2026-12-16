@@ -27,12 +27,12 @@ Standard columns on company-owned tables: `tenant_id`, `id`, `created_at`, `crea
 
 Two tables describe a person:
 
-- `members`: who the person is and how they log in. One row per person per company, never duplicated: name, email, login (Auth0 id), joining and leaving dates.
+- `members`: who the person is. One row per person per company, never duplicated: name, email, joining and leaving dates. Their login lives in `logins` (REQ-PLAT-003).
 - `roster`: where the person sits and what they are paid. One line per period: team, pod, position, fixed pay, from month, until month.
 
 A change entered in advance ("from January") takes effect on its own, and past months never change. Because the person is never duplicated, their login, invitation and security groups always point at one row (the old app's bug #115 came from a person having several roster rows with the same email).
 
-There is no separate login table: the login id is on the member. A person in two companies has one member row in each, with the same login id.
+Logins are a separate platform table since REQ-PLAT-003 (one email is one login and one company).
 
 ## Acceptance criteria
 
@@ -48,7 +48,7 @@ There is no separate login table: the login id is on the member. A person in two
 | AC-2.4 | Roster lines start on the 1st of a month; an end month, when given, is the 1st of a month and not before the start. |
 | AC-2.5 | Fixed pay is stored to the paisa (`numeric(14,2)`) and cannot be negative. |
 | AC-3.1 | Team names are unique within a company, pod names within a team, security group names within a company. Deleted rows do not block a name. |
-| AC-3.2 | One login (Auth0 id) is at most one member per company. A member email is unique within a company, ignoring capitals. |
+| AC-3.2 | A member email is unique within a company, ignoring capitals. (Logins moved to their own table in REQ-PLAT-003: one email is one login across all companies, one login per member.) |
 | AC-3.3 | A company has exactly one Admin group at most, enforced by the database; the Admin group is created with the company. |
 | AC-3.4 | Each permission appears once per group; each member appears once per group. |
 | AC-4.1 | At most one Pending invitation per email per company. The invitation stores only a hash of the secret link. |

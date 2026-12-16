@@ -28,7 +28,17 @@ public static class CompanyOwnedTables
             insert into invitations (tenant_id, id, member_id, email, token_hash, status, expires_at)
               values (@tenant, gen_random_uuid(), @member, 'new@example.com', @token_hash, 'Pending', now())
             """,
+        ["company_settings"] = "insert into company_settings (tenant_id, name, time_zone, financial_year_start_month) values (@tenant, 'X', 'UTC', 1)",
+        ["company_weekly_off"] = "insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2031-01-01', 0)",
         ["audit_log"] = "insert into audit_log (tenant_id, id, action, entity_type) values (@tenant, gen_random_uuid(), 'test', 'test')",
+    };
+
+    /// <summary>
+    /// Tables with tenant_id that are not company-owned, with the reason. They have no company policy by design.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> PlatformTablesWithTenantId = new Dictionary<string, string>
+    {
+        ["logins"] = "REQ-PLAT-003: the sign-in directory is read before the company is known",
     };
 
     public static TheoryData<string> Names()

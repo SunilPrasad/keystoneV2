@@ -73,8 +73,28 @@ public sealed class UniqueRulesTests(DatabaseFixture database)
         await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
     }
 
-    [Fact, Trait("AC", "AC-3.2")]
-    public async Task One_login_is_at_most_one_member_per_company()
+    [Fact, Trait("AC", "REQ-PLAT-003")]
+    public async Task One_email_is_one_login_across_all_companies()
+    {
+        var companyA = await CompanySeed.CreateAsync(database);
+        var companyB = await CompanySeed.CreateAsync(database);
+        await using var connection = await database.OpenAppConnectionAsync(companyB.TenantId);
+
+        var act = () => Sql.ExecuteAsync(
+            connection,
+            """
+            insert into logins (email, normalized_email, password_hash, failed_count, tenant_id, member_id)
+              values (@email, lower(@email), 'x', 0, @tenant, @member)
+            """,
+            ("email", companyA.Email),
+            ("tenant", companyB.TenantId),
+            ("member", companyB.MemberId));
+
+        await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
+    }
+
+    [Fact, Trait("AC", "REQ-PLAT-003")]
+    public async Task A_member_has_at_most_one_login()
     {
         var company = await CompanySeed.CreateAsync(database);
         await using var connection = await database.OpenAppConnectionAsync(company.TenantId);
@@ -82,11 +102,11 @@ public sealed class UniqueRulesTests(DatabaseFixture database)
         var act = () => Sql.ExecuteAsync(
             connection,
             """
-            insert into members (tenant_id, id, name, auth0_id, joined_date)
-              values (@tenant, gen_random_uuid(), 'Rahul again', @auth0_id, date '2026-04-01')
+            insert into logins (email, normalized_email, password_hash, failed_count, tenant_id, member_id)
+              values ('second@example.com', 'second@example.com', 'x', 0, @tenant, @member)
             """,
             ("tenant", company.TenantId),
-            ("auth0_id", company.Auth0Id));
+            ("member", company.MemberId));
 
         await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
     }

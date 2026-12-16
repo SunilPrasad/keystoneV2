@@ -1,0 +1,48 @@
+using System.Text.Json.Serialization;
+
+using App.Api.Features.Company;
+using App.Api.Features.SignIn;
+using App.Api.Platform.Audit;
+using App.Api.Platform.Authentication;
+using App.Api.Platform.Permissions;
+using App.Api.Platform.Settings;
+using App.Api.Platform.Tenancy;
+using App.Infrastructure.Persistence;
+using App.Infrastructure.Tenancy;
+
+using FluentValidation;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var connectionString = builder.Configuration.GetConnectionString("Keystone")
+    ?? throw new InvalidOperationException("ConnectionStrings:Keystone is not set (use user secrets locally).");
+
+builder.Services.AddKeystoneDatabase(connectionString);
+builder.Services.AddScoped<RequestTenantContext>();
+builder.Services.AddScoped<ITenantContext>(services => services.GetRequiredService<RequestTenantContext>());
+builder.Services.AddKeystoneSignIn(builder.Configuration);
+builder.Services.AddKeystonePermissions();
+builder.Services.AddScoped<AuditLog>();
+builder.Services.AddScoped<CompanyCalendarService>();
+builder.Services.AddScoped<IFinancialYearLock, NoTargetsOrDealsYetLock>();
+builder.Services.AddSingleton<IValidator<UpdateCompanySettingsRequest>, UpdateCompanySettingsValidator>();
+builder.Services.AddProblemDetails();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseKeystoneAntiforgery();
+app.UseAuthorization();
+
+app.MapSignInEndpoints();
+app.MapCompanyEndpoints();
+
+app.Run();
+
+/// <summary>Entry point; public so the integration tests can host the API.</summary>
+public partial class Program;
