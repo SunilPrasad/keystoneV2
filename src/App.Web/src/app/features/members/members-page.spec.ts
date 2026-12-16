@@ -22,6 +22,10 @@ const screen: Members = {
       podName: 'Pod A',
       position: 'Manager',
       fixedPay: 45000,
+      inPodPay: true,
+      canCloseDeals: true,
+      weeklyOffDay: 'Sunday',
+      status: 'Leaving',
       isMe: false,
       canManage: true,
     },
@@ -107,6 +111,17 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(text).toContain('ASM');
     expect(text).toContain('₹45,000');
     expect(text).toContain('₹70,000');
+  });
+
+  it('shows roster details and status for each member (REQ-SETUP-003b AC-1, AC-2)', async () => {
+    const text = page(await render()).textContent ?? '';
+
+    expect(text).toContain('In Pod Pay');
+    expect(text).toContain('Can close deals');
+    expect(text).toContain('Sunday');
+    expect(text).toContain('1 Apr 2026');
+    expect(text).toContain('Leaving');
+    expect(text).not.toContain('rahul@example.com');
   });
 
   it('shows the warning for a pod with no ASM (AC-6)', async () => {

@@ -1,5 +1,5 @@
 import { Option } from '../../shared/calendar';
-import { Position, RosterLine } from './members.models';
+import { MemberChange, MemberChangeItem, Position, RosterLine } from './members.models';
 
 /** The words screens use for positions (glossary). */
 export const positionLabels: Record<Position, string> = {
@@ -63,4 +63,83 @@ export function longDate(date: string): string {
     year: 'numeric',
     timeZone: 'UTC',
   });
+}
+
+/** "Team default", "None" or the day, as a member's weekly off reads. */
+function weeklyOffWord(value: string | null): string {
+  if (value === 'TeamDefault' || value === null) return 'Team default';
+  if (value === 'None') return 'No weekly off day';
+  return value;
+}
+
+/** The heading of a history entry (REQ-SETUP-003b). */
+export function changeTitle(change: MemberChange): string {
+  const from = change.fromMonth ? shortMonth(change.fromMonth) : '';
+  switch (change.kind) {
+    case 'Added':
+      return 'Added';
+    case 'RosterChanged':
+      return `Change from ${from}`;
+    case 'DetailsEdited':
+      return 'Details edited';
+    case 'WeeklyOffChanged':
+      return `Weekly off from ${from}`;
+    case 'Leaving':
+      return 'Leaving recorded';
+  }
+}
+
+/** One line of a history entry, for example "Pay: ₹40,000 → ₹45,000" or "In Pod Pay turned off". */
+export function changeText(item: MemberChangeItem): string {
+  const arrow = (word: string, show: (value: string) => string) =>
+    item.before === null
+      ? `${word}: ${item.after === null ? '—' : show(item.after)}`
+      : `${word}: ${show(item.before)} → ${item.after === null ? '—' : show(item.after)}`;
+  const tick = (on: string, off: string) =>
+    item.before === null
+      ? item.after === 'true'
+        ? on
+        : off
+      : `${on} turned ${item.after === 'true' ? 'on' : 'off'}`;
+
+  switch (item.field) {
+    case 'joined':
+      return `Joined ${item.after ? longDate(item.after) : ''}`;
+    case 'team':
+      return arrow('Team', (value) => value);
+    case 'pod':
+      return arrow('Pod', (value) => value);
+    case 'position':
+      return arrow('Position', (value) => positionLabels[value as Position] ?? value);
+    case 'pay':
+      return arrow('Pay', (value) => money(Number(value)));
+    case 'inPodPay':
+      return tick('In Pod Pay', 'Not in Pod Pay');
+    case 'canCloseDeals':
+      return tick('Can close deals', "Can't close deals");
+    case 'name':
+      return arrow('Name', (value) => value);
+    case 'email':
+      return arrow('Email', (value) => value);
+    case 'weeklyOff':
+      return `Weekly off: ${weeklyOffWord(item.before)} → ${weeklyOffWord(item.after)}`;
+    case 'leftDate':
+      return item.before === null
+        ? `Leaves on ${item.after ? longDate(item.after) : ''}`
+        : `Leaving date ${longDate(item.before)} → ${item.after ? longDate(item.after) : '—'}`;
+    default:
+      return item.field;
+  }
+}
+
+/** "by Asha Admin · 17 Dec 2026, 10:42", in the viewer's own time. */
+export function changeMeta(change: MemberChange): string {
+  const when = new Date(change.changedAt).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return change.changedBy ? `by ${change.changedBy} · ${when}` : when;
 }

@@ -406,4 +406,109 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         past.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await DetailAsync(future)).UpcomingWeeklyOffChanges.Should().ContainSingle().Which.Day.Should().Be(DayOfWeek.Sunday);
     }
+
+    // ---- REQ-SETUP-003b: list details and change history ----
+
+    [Fact, Trait("AC", "REQ-SETUP-003b AC-1")]
+    public async Task Each_row_shows_the_roster_details_this_month()
+    {
+        using var setup = await SetUpAsync();
+        var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
+        await AddAsync(setup.Admin, "Sana", Line(setup.TeamId, setup.PodA, Position.SalesCoordinator, 18_000m));
+        await setup.Admin.PutAsync($"/api/members/{rahul.Id}/weekly-off", new { choice = "Day", day = "Sunday", fromMonth = "2026-12" });
+
+        var rows = (await ListAsync(setup.Admin)).Members;
+
+        rows.Single(row => row.Name == "Rahul").Should().Match<MemberRow>(row =>
+            row.InPodPay == true && row.CanCloseDeals == true && row.WeeklyOffDay == DayOfWeek.Sunday
+            && row.Status == MemberStatus.Working && row.JoinedDate == new DateOnly(2026, 4, 1));
+        rows.Single(row => row.Name == "Sana").Should().Match<MemberRow>(row => row.InPodPay == false && row.CanCloseDeals == false);
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-003b AC-2")]
+    public async Task Status_is_working_leaving_or_left()
+    {
+        using var setup = await SetUpAsync();
+        var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
+        var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
+        await AddAsync(setup.Admin, "Sana", Line(setup.TeamId, setup.PodA, Position.SalesCoordinator, 18_000m));
+        await setup.Admin.PostAsync($"/api/members/{priya.Id}/leave", new { leftDate = "2026-11-30" });
+        await setup.Admin.PostAsync($"/api/members/{rahul.Id}/leave", new { leftDate = "2026-12-31" });
+
+        var status = (await ListAsync(setup.Admin)).Members.ToDictionary(row => row.Name, row => row.Status);
+
+        status["Priya"].Should().Be(MemberStatus.Left);
+        status["Rahul"].Should().Be(MemberStatus.Leaving);
+        status["Sana"].Should().Be(MemberStatus.Working);
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-003b AC-3")]
+    public async Task The_member_page_lists_every_change_with_who_made_it()
+    {
+        using var setup = await SetUpAsync();
+        var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
+        await setup.Admin.PutAsync($"/api/members/{rahul.Id}", new { name = "Rahul Sharma", email = rahul.Email });
+        await setup.Admin.PutAsync($"/api/members/{rahul.Id}/weekly-off", new { choice = "Day", day = "Sunday", fromMonth = "2027-01" });
+
+        var detail = await DetailAsync(await setup.Admin.PostAsync($"/api/members/{rahul.Id}/leave", new { leftDate = "2027-03-31" }));
+
+        detail.Changes.Select(change => change.Kind).Should().BeEquivalentTo(
+            [MemberChangeKind.Added, MemberChangeKind.DetailsEdited, MemberChangeKind.WeeklyOffChanged, MemberChangeKind.Leaving]);
+        detail.Changes.Should().OnlyContain(change => change.ChangedBy == "Asha Admin");
+        detail.Changes.Single(change => change.Kind == MemberChangeKind.DetailsEdited).Items
+            .Should().Equal(new MemberChangeItem("name", "Rahul", "Rahul Sharma"));
+        detail.Changes.Single(change => change.Kind == MemberChangeKind.WeeklyOffChanged).Should().Match<MemberChange>(change =>
+            change.FromMonth == "2027-01" && change.Items.Single().Before == "TeamDefault" && change.Items.Single().After == "Sunday");
+        detail.Changes.Single(change => change.Kind == MemberChangeKind.Leaving).Items
+            .Should().Equal(new MemberChangeItem("leftDate", null, "2027-03-31"));
+        detail.Changes.Single(change => change.Kind == MemberChangeKind.Added).Items.Select(item => item.Field)
+            .Should().Equal("joined", "team", "pod", "position", "pay", "inPodPay", "canCloseDeals");
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-003b AC-4")]
+    public async Task A_pay_rise_shows_only_the_pay_change()
+    {
+        using var setup = await SetUpAsync();
+        var rahul = await AddAsync(setup.Admin, "Rahul", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
+
+        var detail = await DetailAsync(await setup.Admin.PostAsync(
+            $"/api/members/{rahul.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.Manager, 45_000m) }));
+
+        var change = detail.Changes.Single(change => change.Kind == MemberChangeKind.RosterChanged);
+        change.FromMonth.Should().Be("2026-11");
+        change.Items.Should().Equal(new MemberChangeItem("pay", "40000.00", "45000.00"));
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-003b AC-4")]
+    public async Task A_pod_move_and_tick_change_show_what_differs()
+    {
+        using var setup = await SetUpAsync();
+        var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
+
+        var detail = await DetailAsync(await setup.Admin.PostAsync(
+            $"/api/members/{priya.Id}/roster",
+            new { fromMonth = "2027-01", line = Line(setup.TeamId, setup.PodB, Position.SalesExecutive, 25_000m, inPodPay: false) }));
+
+        detail.Changes.Single(change => change.Kind == MemberChangeKind.RosterChanged).Items.Should().Equal(
+            new MemberChangeItem("pod", "Pod A", "Pod B"),
+            new MemberChangeItem("inPodPay", "true", "false"));
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-003b AC-5")]
+    public async Task Pay_is_left_out_of_the_history_for_viewers_who_cannot_see_pay()
+    {
+        using var setup = await SetUpAsync();
+        var priya = await AddAsync(setup.Admin, "Priya", Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 25_000m));
+        await setup.Admin.PostAsync($"/api/members/{priya.Id}/roster", new { fromMonth = "2026-11", line = Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 30_000m) });
+        var (asm, _) = await SignedInMemberAsync(setup, "ASM", Line(setup.TeamId, setup.PodA, Position.Manager, 40_000m));
+        using var _ = asm;
+
+        var response = await asm.GetAsync($"/api/members/{priya.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var detail = await DetailAsync(response);
+        detail.Changes.Should().HaveCount(2);
+        detail.Changes.SelectMany(change => change.Items).Should().NotContain(item => item.Field == "pay");
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("25000").And.NotContain("30000");
+    }
 }

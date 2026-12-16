@@ -18,8 +18,32 @@ export interface MemberRow {
   podName: string | null;
   position: Position | null;
   fixedPay: number | null;
+  inPodPay: boolean | null;
+  canCloseDeals: boolean | null;
+  weeklyOffDay: DayOfWeek | null;
+  status: MemberStatus;
   isMe: boolean;
   canManage: boolean;
+}
+
+export type MemberStatus = 'Working' | 'Leaving' | 'Left';
+
+export type MemberChangeKind =
+  'Added' | 'RosterChanged' | 'DetailsEdited' | 'WeeklyOffChanged' | 'Leaving';
+
+/** One thing that changed. Values are plain data ("2026-11", "45000.00", "true", "Sunday") worded by the screen. */
+export interface MemberChangeItem {
+  field: string;
+  before: string | null;
+  after: string | null;
+}
+
+export interface MemberChange {
+  kind: MemberChangeKind;
+  fromMonth: string | null;
+  changedAt: string;
+  changedBy: string | null;
+  items: MemberChangeItem[];
 }
 
 export interface PodSummary {
@@ -78,6 +102,7 @@ export interface MemberDetail {
     day: DayOfWeek | null;
   }[];
   history: RosterLine[];
+  changes: MemberChange[];
   warnings: string[];
 }
 
