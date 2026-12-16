@@ -29,11 +29,13 @@ public sealed record TargetSettingsResponse(
     decimal TargetMultiple,
     decimal BuildingFrom,
     decimal ExcellentFrom,
+    decimal PlanningNetPerDeal,
     string? FromMonth,
     bool CanChange,
     IReadOnlyList<TargetSettingsChangeResponse> Upcoming);
 
-public sealed record TargetSettingsChangeResponse(string FromMonth, decimal TargetMultiple, decimal BuildingFrom, decimal ExcellentFrom);
+public sealed record TargetSettingsChangeResponse(
+    string FromMonth, decimal TargetMultiple, decimal BuildingFrom, decimal ExcellentFrom, decimal PlanningNetPerDeal);
 
 public sealed record PodTargetResponse(
     Guid PodId,
@@ -50,5 +52,9 @@ public sealed record PodTargetResponse(
 /// <summary>Set an override for a month ("yyyy-MM"); a null amount clears it.</summary>
 public sealed record TargetOverrideRequest(string? Month, decimal? Amount);
 
-/// <summary>Change a team's target settings from a month ("yyyy-MM") on.</summary>
-public sealed record TargetSettingsRequest(string? FromMonth, decimal TargetMultiple, decimal BuildingFrom, decimal ExcellentFrom);
+/// <summary>
+/// Change a team's target settings from a month ("yyyy-MM") on. A missing planning net per deal keeps the one in
+/// force (REQ-HOME-001 AC-5).
+/// </summary>
+public sealed record TargetSettingsRequest(
+    string? FromMonth, decimal TargetMultiple, decimal BuildingFrom, decimal ExcellentFrom, decimal? PlanningNetPerDeal = null);

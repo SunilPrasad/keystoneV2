@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 
 using App.Api.Features.Deals;
-using App.Api.Features.Teams;
 using App.Api.Platform.Settings;
 using App.Api.Tests.Database;
 using App.Domain.Deals;
@@ -20,57 +19,7 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
 
     public void Dispose() => _api.Dispose();
 
-    /// <summary>
-    /// Team "Rentals": Pod A with Rahul (ASM 45,000), Priya (SE 25,000) and Sana (SC 18,000, can't close deals), so
-    /// Pod A's target is 7 × 70,000 = 4,90,000; Pod B with Vikram (SE 30,000); Meera, Senior Manager. Admin signed in.
-    /// </summary>
-    private async Task<Setup> SetUpAsync()
-    {
-        var company = await TestCompany.CreateAsync(database, _api.Clock.Now);
-        var admin = _api.CreateApiClient();
-        await admin.SignInOkAsync(company.AdminEmail, TestCompany.Password);
-        var created = await admin.PostAsync("/api/teams", new { name = "Rentals" });
-        var team = (await created.Content.ReadFromJsonAsync<TeamsResponse>(ApiClient.Json))!.Teams.Single();
-        var withPodB = await admin.PostAsync($"/api/teams/{team.Id}/pods", new { name = "Pod B" });
-        team = (await withPodB.Content.ReadFromJsonAsync<TeamsResponse>(ApiClient.Json))!.Teams.Single();
-        var podA = team.Pods.Single(pod => pod.Name == "Pod A").Id;
-        var podB = team.Pods.Single(pod => pod.Name == "Pod B").Id;
-
-        var people = new Dictionary<string, Guid>
-        {
-            ["Rahul"] = await AddAsync(admin, "Rahul", Line(team.Id, podA, Position.Manager, 45_000m)),
-            ["Priya"] = await AddAsync(admin, "Priya", Line(team.Id, podA, Position.SalesExecutive, 25_000m)),
-            ["Sana"] = await AddAsync(admin, "Sana", Line(team.Id, podA, Position.SalesCoordinator, 18_000m)),
-            ["Vikram"] = await AddAsync(admin, "Vikram", Line(team.Id, podB, Position.SalesExecutive, 30_000m)),
-            ["Meera"] = await AddAsync(admin, "Meera", Line(team.Id, null, Position.SeniorManager, 90_000m)),
-        };
-        return new Setup(company, admin, team.Id, podA, podB, people);
-    }
-
-    private sealed record Setup(TestCompany Company, ApiClient Admin, Guid TeamId, Guid PodA, Guid PodB, Dictionary<string, Guid> People) : IDisposable
-    {
-        public void Dispose() => Admin.Dispose();
-    }
-
-    private static object Line(Guid teamId, Guid? podId, Position position, decimal pay, bool? canCloseDeals = null) => new
-    {
-        teamId,
-        podId,
-        position,
-        fixedPay = pay,
-        inPodPay = PositionRules.InPodPayByDefault(position),
-        canCloseDeals = canCloseDeals ?? PositionRules.CanCloseDealsByDefault(position),
-    };
-
-    private static async Task<Guid> AddAsync(ApiClient admin, string name, object line)
-    {
-        var response = await admin.PostAsync(
-            "/api/members", new { name, email = $"{name.ToLowerInvariant()}.{Guid.NewGuid():N}@example.com", firstLine = line });
-        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
-        return (await response.Content.ReadFromJsonAsync<IdOnly>(ApiClient.Json))!.Id;
-    }
-
-    private sealed record IdOnly(Guid Id);
+    private Task<RentalsTeam> SetUpAsync() => RentalsTeam.SetUpAsync(database, _api);
 
     private static object Deal(
         Guid closedBy,
@@ -100,26 +49,13 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
     private static Task<DealsResponse> LogAsync(ApiClient client, object deal) =>
         client.PostAsync("/api/deals", deal).ContinueWith(task => ReadAsync(task.Result, HttpStatusCode.Created)).Unwrap();
 
-    private static async Task<DealsResponse> GetAsync(ApiClient client, Setup setup, string month = "2026-12") =>
+    private static async Task<DealsResponse> GetAsync(ApiClient client, RentalsTeam setup, string month = "2026-12") =>
         await ReadAsync(await client.GetAsync($"/api/deals?teamId={setup.TeamId}&month={month}"));
 
     private static async Task ShouldBeRefusedAsync(HttpResponseMessage response, string message)
     {
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await response.Content.ReadAsStringAsync()).Should().Contain(message);
-    }
-
-    /// <summary>A member who can sign in, in a ready-made group, placed on the roster by the Admin.</summary>
-    private async Task<ApiClient> SignedInMemberAsync(Setup setup, string group, object line)
-    {
-        var email = await setup.Company.AddMemberAsync(database, group);
-        await using var connection = await database.OpenSuperuserConnectionAsync();
-        var memberId = await Sql.ScalarAsync<Guid>(connection, "select id from members where email = @email", ("email", email));
-        var placed = await setup.Admin.PostAsync($"/api/members/{memberId}/roster", new { fromMonth = "2026-12", line });
-        placed.StatusCode.Should().Be(HttpStatusCode.OK, await placed.Content.ReadAsStringAsync());
-        var client = _api.CreateApiClient();
-        await client.SignInOkAsync(email, TestCompany.Password);
-        return client;
     }
 
     [Fact, Trait("AC", "REQ-DEAL-001 AC-1"), Trait("AC", "REQ-DEAL-001 AC-3")]
@@ -170,7 +106,7 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
     public async Task A_sales_coordinator_who_can_close_deals_can_be_whose_deal()
     {
         using var setup = await SetUpAsync();
-        var closingCoordinator = await AddAsync(setup.Admin, "Asha", Line(setup.TeamId, setup.PodB, Position.SalesCoordinator, 18_000m, canCloseDeals: true));
+        var closingCoordinator = await RentalsTeam.AddAsync(setup.Admin, "Asha", RentalsTeam.Line(setup.TeamId, setup.PodB, Position.SalesCoordinator, 18_000m, canCloseDeals: true));
 
         var screen = await LogAsync(setup.Admin, Deal(closingCoordinator, coordinator: setup.People["Sana"]));
 
@@ -325,7 +261,7 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
         await LogAsync(setup.Admin, Deal(setup.People["Vikram"], DealType.DirectPortfolio, 20_000m));
-        using var coordinator = await SignedInMemberAsync(setup, "SC", Line(setup.TeamId, setup.PodA, Position.SalesCoordinator, 18_000m));
+        using var coordinator = await setup.SignedInMemberAsync(database, _api, "SC", RentalsTeam.Line(setup.TeamId, setup.PodA, Position.SalesCoordinator, 18_000m));
 
         var screen = await LogAsync(coordinator, Deal(setup.People["Priya"]));
         var otherPod = await coordinator.PostAsync("/api/deals", Deal(setup.People["Vikram"]));

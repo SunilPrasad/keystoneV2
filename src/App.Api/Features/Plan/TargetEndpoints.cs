@@ -22,6 +22,7 @@ public static partial class TargetEndpoints
     public const string AmountMessage = "Enter a target of ₹0 or more, to the paisa.";
     public const string SettingsMessage =
         "Enter multiples above 0, to two decimals, rising from building to the target to excellent.";
+    public const string PlanningNetMessage = "Enter a planning net per deal above ₹0, to the paisa.";
     public const string TeamNotFoundMessage = "This team doesn't exist or isn't in your part of the company.";
     public const string PodNotFoundMessage = "This pod doesn't exist or isn't in your part of the company.";
 
@@ -60,5 +61,6 @@ public static partial class TargetEndpoints
         settings.Multiple,
         settings.BuildingFrom,
         settings.ExcellentFrom,
+        settings.PlanningNetPerDeal,
     };
 }

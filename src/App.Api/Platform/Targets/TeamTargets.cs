@@ -116,5 +116,5 @@ public sealed class TeamTargets(KeystoneDbContext database)
 
     /// <summary>A stored settings change as the domain reads it.</summary>
     public static TargetSettingsChange ToDomain(TeamTargetSettings row) =>
-        new(MonthKey.FromFirstDay(row.FromMonth), new TargetSettings(row.TargetMultiple, row.BuildingFrom, row.ExcellentFrom));
+        new(MonthKey.FromFirstDay(row.FromMonth), new TargetSettings(row.TargetMultiple, row.BuildingFrom, row.ExcellentFrom, row.PlanningNetPerDeal));
 }

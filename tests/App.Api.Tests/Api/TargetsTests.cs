@@ -193,7 +193,7 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
         february.Settings.Should().Match<TargetSettingsResponse>(settings => settings.TargetMultiple == 8m && settings.FromMonth == "2027-02");
         february.Pods.Single(pod => pod.PodName == "Pod A").Computed.Should().Be(560_000m);
         january.Pods.Single(pod => pod.PodName == "Pod A").Computed.Should().Be(490_000m);
-        january.Settings!.Upcoming.Should().ContainSingle().Which.Should().Be(new TargetSettingsChangeResponse("2027-02", 8m, 6m, 12m));
+        january.Settings!.Upcoming.Should().ContainSingle().Which.Should().Be(new TargetSettingsChangeResponse("2027-02", 8m, 6m, 12m, 20_000m));
     }
 
     [Theory, Trait("AC", "REQ-PLAN-001 AC-6")]
