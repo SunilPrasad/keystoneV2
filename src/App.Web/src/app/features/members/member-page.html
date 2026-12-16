@@ -133,37 +133,15 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-semibold">Current details</h2>
         @if (canChangeLine() && mode() === 'view' && !member.leftDate) {
-          <div class="flex flex-wrap gap-2">
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              class="h-11 px-4 text-body"
-              (click)="start('change')"
-            >
-              Change pay, position or pod
-            </button>
-            @if (inPodLater()) {
-              <button
-                hlmBtn
-                variant="outline"
-                type="button"
-                class="h-11 px-4 text-body"
-                (click)="start('removeFromPod')"
-              >
-                Remove from pod
-              </button>
-            }
-            <button
-              hlmBtn
-              variant="outline"
-              type="button"
-              class="h-11 px-4 text-body"
-              (click)="start('removeFromCompany')"
-            >
-              Remove from company
-            </button>
-          </div>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="h-11 px-4 text-body"
+            (click)="start('change')"
+          >
+            Change pay, position or pod
+          </button>
         }
       </div>
 
@@ -193,33 +171,6 @@
             <p class="rounded-control bg-surface px-4 py-3 text-body">{{ summary }}</p>
           }
           <ng-container [ngTemplateOutlet]="actions" />
-        </form>
-      }
-
-      @if (is('removeFromPod') || is('removeFromCompany')) {
-        <form
-          class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
-          [attr.aria-label]="is('removeFromPod') ? 'Remove from pod' : 'Remove from company'"
-          (submit)="$event.preventDefault(); save()"
-        >
-          <p class="text-body">
-            @if (is('removeFromPod')) {
-              {{ member.name }} stays in the company but is in no pod from {{ nextMonth().label }}.
-            } @else {
-              {{ member.name }} is removed from the company from {{ nextMonth().label }} and leaves
-              the members list now.
-            }
-            {{ monthLabel(member.currentMonth) }} still counts them as it is.
-            @if (planned().length > 0) {
-              Changes planned for coming months are dropped.
-            }
-          </p>
-          <ng-container
-            [ngTemplateOutlet]="actions"
-            [ngTemplateOutletContext]="{
-              label: is('removeFromPod') ? 'Remove from pod' : 'Remove from company',
-            }"
-          />
         </form>
       }
 

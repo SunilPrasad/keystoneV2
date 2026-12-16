@@ -159,8 +159,8 @@ export class RosterLineFields {
     ),
   );
 
-  /** Position, pod, pay and the ticks show once a team is chosen. */
-  protected readonly inTeam = computed(() => !!this.value()?.teamId);
+  /** Position, pod, pay and the ticks always show, except while an optional team is left empty. */
+  protected readonly inTeam = computed(() => !this.optionalTeam() || !!this.value()?.teamId);
 
   protected readonly needsPod = computed(() => this.value()?.position !== 'SeniorManager');
 

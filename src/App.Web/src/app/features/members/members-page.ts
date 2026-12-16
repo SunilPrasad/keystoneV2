@@ -25,6 +25,7 @@ import { firstValueFrom, startWith } from 'rxjs';
 
 import { problemMessage } from '../../core/problem';
 import { Option, monthLabel, upcomingMonths } from '../../shared/calendar';
+import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../shared/ui/page-header';
 import { money, positionLabels } from './member-format';
 import { MembersApi } from './members.api';
@@ -43,6 +44,7 @@ import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-f
     HlmInputImports,
     HlmLabelImports,
     HlmNativeSelectImports,
+    ConfirmDialog,
     PageHeader,
     RosterLineFields,
   ],
@@ -127,6 +129,115 @@ export class MembersPage implements OnInit {
     if (!member.teamName) return '—';
     if (this.team() !== 'all') return member.podName ?? '—';
     return member.podName ? `${member.teamName} · ${member.podName}` : member.teamName;
+  }
+
+  // ---- Remove from pod or company: tick members, choose the action, confirm ----
+
+  /** The ticked members. Only members the viewer manages, and never themselves, can be ticked. */
+  protected readonly selected = signal<ReadonlySet<string>>(new Set());
+  protected readonly removing = signal<'pod' | 'company' | null>(null);
+  protected readonly removeResult = signal<string | null>(null);
+  protected readonly removeErrors = signal<string[]>([]);
+
+  protected canSelect(member: MemberRow): boolean {
+    return member.canManage && !member.isMe;
+  }
+
+  protected readonly selectable = computed(() =>
+    this.visibleMembers().filter((member) => this.canSelect(member)),
+  );
+
+  /** Ticked members still in the list, in list order. */
+  protected readonly chosen = computed(() =>
+    this.visibleMembers().filter((member) => this.selected().has(member.id)),
+  );
+
+  protected readonly allChosen = computed(
+    () => this.selectable().length > 0 && this.chosen().length === this.selectable().length,
+  );
+
+  protected toggle(member: MemberRow): void {
+    const next = new Set(this.selected());
+    if (next.has(member.id)) next.delete(member.id);
+    else next.add(member.id);
+    this.selected.set(next);
+  }
+
+  protected toggleAll(): void {
+    this.selected.set(
+      this.allChosen() ? new Set() : new Set(this.selectable().map((member) => member.id)),
+    );
+  }
+
+  private readonly nextMonth = computed(
+    () => upcomingMonths(this.screen()?.currentMonth ?? '2000-01', 2)[1].label,
+  );
+
+  protected readonly confirmTitle = computed(() => {
+    const count = this.chosen().length;
+    const who = count === 1 ? this.chosen()[0].name : `${count} members`;
+    return this.removing() === 'pod'
+      ? `Remove ${who} from their pod?`
+      : `Remove ${who} from the company?`;
+  });
+
+  /** Says what happens: nobody leaves mid-month, so this month still counts them. */
+  protected readonly confirmText = computed(() => {
+    const names = this.chosen().map((member) => member.name);
+    const who =
+      names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+    const month = monthLabel(this.screen()?.currentMonth ?? '2000-01');
+    return this.removing() === 'pod'
+      ? `${who} will stay in the company and be in no pod from ${this.nextMonth()}. ${month} still counts them, and changes planned for later months are dropped.`
+      : `${who} will be removed from the company from ${this.nextMonth()} and leave this list now. ${month} still counts them.`;
+  });
+
+  protected askRemove(kind: 'pod' | 'company'): void {
+    this.removeResult.set(null);
+    this.removeErrors.set([]);
+    this.removing.set(kind);
+  }
+
+  protected cancelRemove(): void {
+    if (!this.busy()) this.removing.set(null);
+  }
+
+  protected async confirmRemove(): Promise<void> {
+    const kind = this.removing();
+    const members = this.chosen();
+    if (!kind || members.length === 0) return;
+    this.busy.set(true);
+    const errors: string[] = [];
+    let done = 0;
+    for (const member of members) {
+      try {
+        await firstValueFrom(
+          kind === 'pod'
+            ? this.api.removeFromPod(member.id)
+            : this.api.removeFromCompany(member.id),
+        );
+        done++;
+      } catch (error) {
+        errors.push(`${member.name}: ${problemMessage(error)}`);
+      }
+    }
+    try {
+      this.screen.set(await firstValueFrom(this.api.list()));
+    } catch (error) {
+      errors.push(problemMessage(error));
+    }
+    this.selected.set(new Set());
+    this.busy.set(false);
+    this.removing.set(null);
+    if (done > 0) {
+      const who = done === 1 ? '1 member' : `${done} members`;
+      this.removeResult.set(
+        kind === 'pod'
+          ? `Removed ${who} from their pod from ${this.nextMonth()}.`
+          : `Removed ${who} from the company from ${this.nextMonth()}.`,
+      );
+    }
+    this.removeErrors.set(errors);
   }
 
   protected yesNo(value: boolean | null): string {

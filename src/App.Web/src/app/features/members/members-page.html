@@ -162,15 +162,66 @@
     }
 
     <section class="flex flex-col gap-3" aria-label="Members">
-      <h2 class="text-sm font-semibold text-text-secondary">
-        Members ({{ visibleMembers().length }})
-      </h2>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-sm font-semibold text-text-secondary">
+          Members ({{ visibleMembers().length }})
+          @if (chosen().length > 0) {
+            <span class="font-normal"> · {{ chosen().length }} selected</span>
+          }
+        </h2>
+        @if (selectable().length > 0) {
+          <div class="flex flex-wrap gap-2">
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              class="h-11 px-4 text-body"
+              [disabled]="chosen().length === 0"
+              (click)="askRemove('pod')"
+            >
+              Remove from pod
+            </button>
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              class="h-11 px-4 text-body"
+              [disabled]="chosen().length === 0"
+              (click)="askRemove('company')"
+            >
+              Remove from company
+            </button>
+          </div>
+        }
+      </div>
+      @if (removeResult(); as message) {
+        <p class="rounded-control bg-success-bg px-4 py-3 text-sm text-success" role="status">
+          {{ message }}
+        </p>
+      }
+      @for (message of removeErrors(); track message) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <p hlmAlertDescription>{{ message }}</p>
+        </div>
+      }
       @if (visibleMembers().length > 0) {
         <!-- Desktop: one table row per member -->
         <div class="hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
           <table class="w-full text-left text-sm">
             <thead class="bg-surface-subtle text-text-secondary">
               <tr>
+                <th scope="col" class="w-12 py-3 pl-4">
+                  @if (selectable().length > 0) {
+                    <input
+                      type="checkbox"
+                      class="size-5 accent-primary"
+                      aria-label="Select all members"
+                      [checked]="allChosen()"
+                      (change)="toggleAll()"
+                    />
+                  }
+                </th>
                 <th scope="col" class="px-4 py-3 font-semibold">Name</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Pod</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Position</th>
@@ -185,6 +236,17 @@
             <tbody class="divide-y divide-border">
               @for (member of visibleMembers(); track member.id) {
                 <tr class="hover:bg-surface-subtle">
+                  <td class="w-12 py-3 pl-4">
+                    @if (canSelect(member)) {
+                      <input
+                        type="checkbox"
+                        class="size-5 accent-primary"
+                        [attr.aria-label]="'Select ' + member.name"
+                        [checked]="selected().has(member.id)"
+                        (change)="toggle(member)"
+                      />
+                    }
+                  </td>
                   <td class="px-4 py-3 whitespace-nowrap">
                     <a
                       [routerLink]="['/team-setup/members', member.id]"
@@ -220,10 +282,24 @@
           class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface md:hidden"
         >
           @for (member of visibleMembers(); track member.id) {
-            <li>
+            <li class="flex items-start">
+              @if (selectable().length > 0) {
+                <span class="flex min-h-14 w-12 shrink-0 items-center justify-center">
+                  @if (canSelect(member)) {
+                    <input
+                      type="checkbox"
+                      class="size-5 accent-primary"
+                      [attr.aria-label]="'Select ' + member.name"
+                      [checked]="selected().has(member.id)"
+                      (change)="toggle(member)"
+                    />
+                  }
+                </span>
+              }
               <a
                 [routerLink]="['/team-setup/members', member.id]"
-                class="flex min-h-14 flex-col gap-1.5 px-4 py-3"
+                class="flex min-h-14 min-w-0 flex-1 flex-col gap-1.5 px-4 py-3"
+                [class.pl-0]="selectable().length > 0"
               >
                 <span class="flex items-center justify-between gap-3">
                   <span class="truncate font-semibold text-primary"
@@ -286,3 +362,13 @@
 } @else {
   <p class="text-body text-text-muted">Loading members…</p>
 }
+
+<app-confirm-dialog
+  [open]="removing() !== null"
+  [title]="confirmTitle()"
+  [description]="confirmText()"
+  [confirmLabel]="removing() === 'pod' ? 'Remove from pod' : 'Remove from company'"
+  [busy]="busy()"
+  (confirmed)="confirmRemove()"
+  (cancelled)="cancelRemove()"
+/>
