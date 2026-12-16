@@ -99,13 +99,34 @@
       </form>
     }
 
-    @if (screen.pods.length > 0) {
+    <div class="flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
+      <div class="flex flex-col gap-1.5 md:w-72">
+        <label hlmLabel for="team-filter" class="text-text-secondary">Team</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="team-filter"
+          [formControl]="teamFilter"
+          selectClass="h-11 bg-surface text-body"
+        >
+          @for (team of teamChoices(); track team.id) {
+            <option hlmNativeSelectOption [value]="team.id">{{ team.name }}</option>
+          }
+          <option hlmNativeSelectOption value="all">All teams</option>
+        </hlm-native-select>
+      </div>
+      <label class="flex min-h-11 items-center gap-3 text-body">
+        <input type="checkbox" [formControl]="podOnly" class="size-5 accent-primary" />
+        Only members in a pod
+      </label>
+    </div>
+
+    @if (visiblePods().length > 0) {
       <section class="flex flex-col gap-3" aria-label="Pods this month">
         <h2 class="text-sm font-semibold text-text-secondary">
           Pods in {{ monthLabel(screen.currentMonth) }}
         </h2>
         <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          @for (pod of screen.pods; track pod.podId) {
+          @for (pod of visiblePods(); track pod.podId) {
             <div class="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
               <div class="flex items-baseline justify-between gap-3">
                 <span class="truncate font-semibold">{{ pod.teamName }} · {{ pod.podName }}</span>
@@ -140,16 +161,16 @@
 
     <section class="flex flex-col gap-3" aria-label="Members">
       <h2 class="text-sm font-semibold text-text-secondary">
-        Everyone ({{ screen.members.length }})
+        Members ({{ visibleMembers().length }})
       </h2>
-      @if (screen.members.length > 0) {
+      @if (visibleMembers().length > 0) {
         <!-- Desktop: one table row per member -->
         <div class="hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
           <table class="w-full text-left text-sm">
             <thead class="bg-surface-subtle text-text-secondary">
               <tr>
                 <th scope="col" class="px-4 py-3 font-semibold">Name</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Team · Pod</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Pod</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Position</th>
                 @if (showPay()) {
                   <th scope="col" class="px-4 py-3 text-right font-semibold">Fixed pay</th>
@@ -162,7 +183,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
-              @for (member of screen.members; track member.id) {
+              @for (member of visibleMembers(); track member.id) {
                 <tr class="hover:bg-surface-subtle">
                   <td class="px-4 py-3">
                     <a
@@ -174,7 +195,7 @@
                       <span class="text-text-muted"> (you)</span>
                     }
                   </td>
-                  <td class="px-4 py-3 text-text-secondary">{{ placement(member) }}</td>
+                  <td class="px-4 py-3 text-text-secondary">{{ podText(member) }}</td>
                   <td class="px-4 py-3 text-text-secondary">
                     {{ member.position ? positionLabels[member.position] : '—' }}
                   </td>
@@ -202,7 +223,7 @@
         <ul
           class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface md:hidden"
         >
-          @for (member of screen.members; track member.id) {
+          @for (member of visibleMembers(); track member.id) {
             <li>
               <a
                 [routerLink]="['/team-setup/members', member.id]"
@@ -218,7 +239,7 @@
                   <span [class]="statusClass[member.status]">{{ member.status }}</span>
                 </span>
                 <span class="text-sm text-text-secondary"
-                  >{{ placement(member) }}
+                  >{{ podText(member) }}
                   @if (member.position) {
                     · {{ positionLabels[member.position] }}
                   }
@@ -257,9 +278,15 @@
           class="flex flex-col items-center gap-3 rounded-card border border-dashed border-border-strong px-6 py-12 text-center"
         >
           <ng-icon name="lucideUsers" size="28" class="text-text-muted" aria-hidden="true" />
-          <p class="text-body font-semibold">No members yet</p>
+          <p class="text-body font-semibold">
+            {{ screen.members.length === 0 ? 'No members yet' : 'No members match' }}
+          </p>
           <p class="max-w-sm text-sm text-text-muted">
-            Add the people in your company, and place each one in a team and pod.
+            {{
+              screen.members.length === 0
+                ? 'Add the people in your company, and place each one in a team and pod.'
+                : 'Choose another team, or clear "Only members in a pod".'
+            }}
           </p>
         </div>
       }

@@ -29,6 +29,44 @@ const screen: Members = {
       isMe: false,
       canManage: true,
     },
+    {
+      id: 'm2',
+      name: 'Meera',
+      email: 'meera@example.com',
+      joinedDate: '2026-04-01',
+      leftDate: null,
+      teamId: 't1',
+      teamName: 'Rentals',
+      podId: null,
+      podName: null,
+      position: 'SeniorManager',
+      fixedPay: 90000,
+      inPodPay: false,
+      canCloseDeals: false,
+      weeklyOffDay: 'Tuesday',
+      status: 'Working',
+      isMe: false,
+      canManage: true,
+    },
+    {
+      id: 'm3',
+      name: 'Arjun',
+      email: 'arjun@example.com',
+      joinedDate: '2026-08-01',
+      leftDate: null,
+      teamId: 't2',
+      teamName: 'ISD',
+      podId: 'p9',
+      podName: 'Pod A',
+      position: 'SalesExecutive',
+      fixedPay: 0,
+      inPodPay: true,
+      canCloseDeals: true,
+      weeklyOffDay: 'Tuesday',
+      status: 'Working',
+      isMe: false,
+      canManage: true,
+    },
   ],
   pods: [
     {
@@ -93,6 +131,13 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     fixture.detectChanges();
   }
 
+  /** The list opens on the first team by name (ISD); most checks are about Rentals. */
+  async function renderRentals() {
+    const fixture = await render();
+    set(fixture, '#team-filter', 't1');
+    return fixture;
+  }
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [MembersPage],
@@ -104,17 +149,17 @@ describe('MembersPage (REQ-SETUP-003)', () => {
   afterEach(() => http.verify());
 
   it('lists members with their pod, position and pay, and each pod with its Pod Pay (AC-7)', async () => {
-    const text = page(await render()).textContent ?? '';
+    const text = page(await renderRentals()).textContent ?? '';
 
     expect(text).toContain('Rahul');
-    expect(text).toContain('Rentals · Pod A');
+    expect(text).toContain('Pod A');
     expect(text).toContain('ASM');
     expect(text).toContain('₹45,000');
     expect(text).toContain('₹70,000');
   });
 
   it('shows roster details and status for each member (REQ-SETUP-003b AC-1, AC-2)', async () => {
-    const text = page(await render()).textContent ?? '';
+    const text = page(await renderRentals()).textContent ?? '';
 
     expect(text).toContain('In Pod Pay');
     expect(text).toContain('Can close deals');
@@ -124,8 +169,27 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(text).not.toContain('rahul@example.com');
   });
 
+  it('shows one team at a time, with just the pod name, and can keep only members in a pod', async () => {
+    const fixture = await render();
+    const names = () =>
+      [...page(fixture).querySelectorAll('tbody a')].map((link) => link.textContent?.trim());
+    const select = page(fixture).querySelector('#team-filter') as HTMLSelectElement;
+
+    expect(select.value).toBe('t2'); // ISD comes first by name
+    expect(names()).toEqual(['Arjun']);
+
+    set(fixture, '#team-filter', 't1');
+    expect(names()).toEqual(['Rahul', 'Meera']);
+    expect(page(fixture).querySelector('tbody')?.textContent).toContain('Whole team');
+
+    const podOnly = page(fixture).querySelector('input[type=checkbox]') as HTMLInputElement;
+    podOnly.click();
+    fixture.detectChanges();
+    expect(names()).toEqual(['Rahul']);
+  });
+
   it('shows the warning for a pod with no ASM (AC-6)', async () => {
-    expect(page(await render()).textContent).toContain('Pod B has no ASM in Dec-2026.');
+    expect(page(await renderRentals()).textContent).toContain('Pod B has no ASM in Dec-2026.');
   });
 
   it('hides pay when the API sends none (AC-1)', async () => {
