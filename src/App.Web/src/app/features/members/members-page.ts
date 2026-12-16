@@ -26,7 +26,7 @@ import { firstValueFrom, startWith } from 'rxjs';
 import { problemMessage } from '../../core/problem';
 import { monthLabel } from '../../shared/calendar';
 import { PageHeader } from '../../shared/ui/page-header';
-import { longDate, money, positionLabels } from './member-format';
+import { money, positionLabels, shortMonth } from './member-format';
 import { MembersApi } from './members.api';
 import { MemberRow, MemberStatus, Members } from './members.models';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
@@ -72,7 +72,7 @@ export class MembersPage implements OnInit {
 
   protected readonly positionLabels = positionLabels;
   protected readonly money = money;
-  protected readonly longDate = longDate;
+  protected readonly shortMonth = shortMonth;
 
   /** The pay column shows only when the API sent pay for someone (AC-1). */
   protected readonly showPay = computed(

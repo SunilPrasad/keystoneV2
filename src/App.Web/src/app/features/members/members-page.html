@@ -178,7 +178,7 @@
                 <th scope="col" class="px-4 py-3 font-semibold">In Pod Pay</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Can close deals</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Weekly off</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Joined</th>
+                <th scope="col" class="px-4 py-3 font-semibold">In pod since</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Status</th>
               </tr>
             </thead>
@@ -210,7 +210,7 @@
                   <td class="px-4 py-3 text-text-secondary">{{ yesNo(member.canCloseDeals) }}</td>
                   <td class="px-4 py-3 text-text-secondary">{{ member.weeklyOffDay ?? 'None' }}</td>
                   <td class="px-4 py-3 whitespace-nowrap text-text-secondary">
-                    {{ longDate(member.joinedDate) }}
+                    {{ member.inPodSince ? shortMonth(member.inPodSince) : '—' }}
                   </td>
                   <td class="px-4 py-3">
                     <span [class]="statusClass[member.status]">{{ member.status }}</span>
@@ -266,10 +266,12 @@
                     class="rounded-full bg-surface-subtle px-2 py-0.5 text-xs text-text-secondary"
                     >Off: {{ member.weeklyOffDay ?? 'None' }}</span
                   >
-                  <span
-                    class="rounded-full bg-surface-subtle px-2 py-0.5 text-xs text-text-secondary"
-                    >Joined {{ longDate(member.joinedDate) }}</span
-                  >
+                  @if (member.inPodSince) {
+                    <span
+                      class="rounded-full bg-surface-subtle px-2 py-0.5 text-xs text-text-secondary"
+                      >In pod since {{ shortMonth(member.inPodSince) }}</span
+                    >
+                  }
                 </span>
               </a>
             </li>
