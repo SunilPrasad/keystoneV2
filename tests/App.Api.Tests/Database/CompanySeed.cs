@@ -10,7 +10,8 @@ public sealed record CompanySeed(
     Guid TeamId,
     Guid PodId,
     Guid MemberId,
-    string Auth0Id,
+    string Email,
+    Guid LoginId,
     Guid RosterLineId,
     Guid AdminGroupId,
     Guid InvitationId,
@@ -18,21 +19,26 @@ public sealed record CompanySeed(
 {
     public static async Task<CompanySeed> CreateAsync(DatabaseFixture database)
     {
+        var tenantId = Guid.NewGuid();
         var seed = new CompanySeed(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), $"test|{Guid.NewGuid():N}",
+            tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), $"rahul.{tenantId:N}@example.com", Guid.NewGuid(),
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var email = $"rahul.{seed.TenantId:N}@example.com";
+        var email = seed.Email;
 
         await using var connection = await database.OpenSuperuserConnectionAsync();
         await Sql.ExecuteAsync(
             connection,
             """
-            insert into tenants (id, name, status, time_zone, financial_year_start_month)
-              values (@tenant, 'Company ' || @tenant::text, 'Active', 'Asia/Kolkata', 4);
+            insert into tenants (id, name, status) values (@tenant, 'Company ' || @tenant::text, 'Active');
             insert into teams (tenant_id, id, name, team_type) values (@tenant, @team, 'Rentals', 'Rentals');
             insert into pods (tenant_id, id, team_id, name) values (@tenant, @pod, @team, 'Pod A');
-            insert into members (tenant_id, id, name, email, auth0_id, joined_date)
-              values (@tenant, @member, 'Rahul', @email, @auth0_id, date '2026-04-01');
+            insert into members (tenant_id, id, name, email, joined_date)
+              values (@tenant, @member, 'Rahul', @email, date '2026-04-01');
+            insert into logins (id, email, normalized_email, password_hash, failed_count, tenant_id, member_id)
+              values (@login, @email, lower(@email), 'not-a-real-hash', 0, @tenant, @member);
+            insert into company_settings (tenant_id, name, time_zone, financial_year_start_month)
+              values (@tenant, 'Company ' || @tenant::text, 'Asia/Kolkata', 4);
+            insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2026-04-01', 2);
             insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
               values (@tenant, @line, @member, @team, @pod, 'Manager', 45000, date '2026-04-01');
             insert into security_groups (tenant_id, id, name, is_system) values (@tenant, @group, 'Admin', true);
@@ -48,7 +54,7 @@ public sealed record CompanySeed(
             ("tenant", seed.TenantId),
             ("team", seed.TeamId),
             ("pod", seed.PodId),
-            ("auth0_id", seed.Auth0Id),
+            ("login", seed.LoginId),
             ("member", seed.MemberId),
             ("line", seed.RosterLineId),
             ("group", seed.AdminGroupId),

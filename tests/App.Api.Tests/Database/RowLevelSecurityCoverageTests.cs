@@ -51,6 +51,6 @@ public sealed class RowLevelSecurityCoverageTests(DatabaseFixture database)
             tables.Add(reader.GetString(0));
         }
 
-        return tables;
+        return tables.Where(table => !CompanyOwnedTables.PlatformTablesWithTenantId.ContainsKey(table)).ToList();
     }
 }
