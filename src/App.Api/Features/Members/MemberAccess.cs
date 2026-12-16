@@ -4,8 +4,6 @@ using App.Domain.Common;
 using App.Domain.Security;
 using App.Infrastructure.Persistence;
 
-using Microsoft.EntityFrameworkCore;
-
 namespace App.Api.Features.Members;
 
 /// <summary>
@@ -39,15 +37,10 @@ internal sealed class MemberAccess
         MonthKey currentMonth,
         CancellationToken cancellationToken)
     {
-        var memberId = tenant.Required.MemberId;
-        var firstDay = currentMonth.FirstDay;
-        var line = await database.Roster.AsNoTracking()
-            .Where(row => row.MemberId == memberId && row.FromMonth <= firstDay && (row.UntilMonth == null || row.UntilMonth >= firstDay))
-            .Select(row => new { row.TeamId, row.PodId })
-            .FirstOrDefaultAsync(cancellationToken);
+        var viewer = await ViewerPlacement.InMonthAsync(database, tenant.Required.MemberId, currentMonth, cancellationToken);
 
         return new MemberAccess(
-            new Placement(memberId, line?.TeamId, line?.PodId),
+            viewer,
             await permissions.ScopeOfAsync(PermissionCodes.MembersView, cancellationToken),
             await permissions.ScopeOfAsync(PermissionCodes.MembersManage, cancellationToken),
             await permissions.ScopeOfAsync(PermissionCodes.SalariesView, cancellationToken));

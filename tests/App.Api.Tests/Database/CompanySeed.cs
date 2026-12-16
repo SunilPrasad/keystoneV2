@@ -1,7 +1,5 @@
 using System.Security.Cryptography;
 
-using Npgsql;
-
 namespace App.Api.Tests.Database;
 
 /// <summary>One company with a row in every company-owned table, written as superuser (RLS bypassed).</summary>
@@ -54,6 +52,8 @@ public sealed record CompanySeed(
               values (@tenant, @team, date '2026-04-01', 7, 5, 10);
             insert into target_overrides (tenant_id, id, team_id, pod_id, month, amount)
               values (@tenant, gen_random_uuid(), @team, @pod, date '2026-04-01', 350000);
+            insert into deals (tenant_id, id, team_id, pod_id, closed_by_member_id, deal_date, property, type, gross, share_percent, net)
+              values (@tenant, gen_random_uuid(), @team, @pod, @member, date '2026-04-10', 'Flat 1', 'Intake', 50000, 50, 25000);
             insert into audit_log (tenant_id, id, action, entity_type, entity_id)
               values (@tenant, @audit, 'member.added', 'member', @member);
             """,

@@ -40,6 +40,10 @@ public static class CompanyOwnedTables
             insert into target_overrides (tenant_id, id, team_id, pod_id, month, amount)
               values (@tenant, gen_random_uuid(), @team, @pod, date '2031-01-01', 1)
             """,
+        ["deals"] = """
+            insert into deals (tenant_id, id, team_id, pod_id, closed_by_member_id, deal_date, property, type, gross, share_percent, net)
+              values (@tenant, gen_random_uuid(), @team, @pod, @member, date '2031-01-05', 'Flat 1', 'Intake', 1000, 50, 500)
+            """,
         ["audit_log"] = "insert into audit_log (tenant_id, id, action, entity_type) values (@tenant, gen_random_uuid(), 'test', 'test')",
     };
 

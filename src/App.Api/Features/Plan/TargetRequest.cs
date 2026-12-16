@@ -1,6 +1,7 @@
 using App.Api.Platform.Audit;
 using App.Api.Platform.Permissions;
 using App.Api.Platform.Settings;
+using App.Api.Platform.Targets;
 using App.Api.Platform.Tenancy;
 using App.Domain.Common;
 using App.Infrastructure.Persistence;
@@ -13,7 +14,8 @@ public sealed class TargetRequest(
     AuditLog audit,
     CompanyCalendarService calendar,
     MemberPermissions permissions,
-    RequestTenantContext tenant)
+    RequestTenantContext tenant,
+    TeamTargets targets)
 {
     private MonthKey? _month;
     private TargetAccess? _access;
@@ -21,6 +23,9 @@ public sealed class TargetRequest(
     public KeystoneDbContext Database => database;
 
     public AuditLog Audit => audit;
+
+    /// <summary>Works out pod and team targets.</summary>
+    public TeamTargets Targets => targets;
 
     public async Task<MonthKey> MonthAsync(CancellationToken cancellationToken) =>
         _month ??= (await calendar.GetAsync(cancellationToken)).CurrentMonth;

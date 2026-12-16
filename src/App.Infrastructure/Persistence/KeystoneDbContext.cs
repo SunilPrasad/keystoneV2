@@ -36,6 +36,8 @@ public sealed class KeystoneDbContext(
 
     public DbSet<TargetOverride> TargetOverrides => Set<TargetOverride>();
 
+    public DbSet<Deal> Deals => Set<Deal>();
+
     public DbSet<Member> Members => Set<Member>();
 
     public DbSet<RosterLine> Roster => Set<RosterLine>();

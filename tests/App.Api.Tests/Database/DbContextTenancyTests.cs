@@ -1,4 +1,3 @@
-using App.Domain.Organisation;
 using App.Infrastructure.Persistence;
 using App.Infrastructure.Persistence.Entities;
 using App.Infrastructure.Tenancy;

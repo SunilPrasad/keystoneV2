@@ -29,8 +29,8 @@ public sealed class CompanyCalendarService(KeystoneDbContext database, TimeProvi
 }
 
 /// <summary>
-/// REQ-SETUP-001 AC-4: the financial-year start is locked once any target or deal exists. The Plan feature's
-/// TargetsOrDealsLock answers it.
+/// REQ-SETUP-001 AC-4: the financial-year start is locked once any target or deal exists.
+/// <see cref="FinancialYearLock"/> answers it.
 /// </summary>
 public interface IFinancialYearLock
 {
