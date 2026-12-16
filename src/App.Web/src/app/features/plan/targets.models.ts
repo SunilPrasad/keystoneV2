@@ -31,12 +31,15 @@ export interface TargetSettingsChange {
   targetMultiple: number;
   buildingFrom: number;
   excellentFrom: number;
+  planningNetPerDeal: number;
 }
 
 export interface TargetSettings {
   targetMultiple: number;
   buildingFrom: number;
   excellentFrom: number;
+  /** REQ-HOME-001 AC-5: the net brokerage a deal is planned at, in rupees. */
+  planningNetPerDeal: number;
   /** Null while the team uses the defaults. */
   fromMonth: string | null;
   canChange: boolean;

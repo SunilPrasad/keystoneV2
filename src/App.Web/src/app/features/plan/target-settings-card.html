@@ -11,12 +11,19 @@
         building from {{ times(settings().buildingFrom) }} · excellent from
         {{ times(settings().excellentFrom) }}
       </p>
+      <p class="text-body">
+        Planning net per deal
+        <strong class="font-semibold tabular-nums">{{
+          money(settings().planningNetPerDeal)
+        }}</strong>
+      </p>
       <p class="text-sm text-text-muted">{{ since() }}</p>
       @for (change of settings().upcoming; track change.fromMonth) {
         <p class="text-sm text-primary">
           From {{ monthLabel(change.fromMonth) }}: target {{ times(change.targetMultiple) }},
           building from {{ times(change.buildingFrom) }}, excellent from
-          {{ times(change.excellentFrom) }}
+          {{ times(change.excellentFrom) }}, planning net per deal
+          {{ money(change.planningNetPerDeal) }}
         </p>
       }
     </div>
@@ -91,6 +98,21 @@
             >
           </div>
         </div>
+      </div>
+      <div class="flex flex-col gap-1.5 sm:w-64">
+        <label hlmLabel for="settings-planning-net" class="text-text-secondary"
+          >Planning net per deal (₹)</label
+        >
+        <input
+          hlmInput
+          id="settings-planning-net"
+          inputmode="decimal"
+          [formControl]="planningNet"
+          class="h-11 w-full bg-surface text-body"
+        />
+        <p class="text-sm text-text-muted">
+          Home uses it to say about how many deals are still needed this month.
+        </p>
       </div>
       <app-error-alert [message]="typingError() ?? error()" />
       <div class="flex gap-2">

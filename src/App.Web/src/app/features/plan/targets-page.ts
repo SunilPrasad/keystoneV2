@@ -18,7 +18,7 @@ import { Option, monthLabel, shiftMonth, upcomingMonths } from '../../shared/cal
 import { ErrorAlert } from '../../shared/ui/error-alert';
 import { PageHeader } from '../../shared/ui/page-header';
 import { PodOverride, PodTargetsTable } from './pod-targets-table';
-import { TargetMultiples, TargetSettingsCard } from './target-settings-card';
+import { TargetSettingsCard, TargetSettingsValues } from './target-settings-card';
 import { TargetsApi } from './targets.api';
 import { PodTarget, Targets } from './targets.models';
 import { TeamTargetCard } from './team-target-card';
@@ -119,18 +119,10 @@ export class TargetsPage implements OnInit {
   }
 
   /** A settings change applies from the month shown. */
-  protected changeSettings(multiples: TargetMultiples): Promise<void> {
+  protected changeSettings(values: TargetSettingsValues): Promise<void> {
     const screen = this.screen();
     if (!screen?.teamId) return Promise.resolve();
-    return this.save(
-      this.api.changeSettings(
-        screen.teamId,
-        screen.month,
-        multiples.targetMultiple,
-        multiples.buildingFrom,
-        multiples.excellentFrom,
-      ),
-    );
+    return this.save(this.api.changeSettings(screen.teamId, screen.month, values));
   }
 
   private show(screen: Targets): void {

@@ -1,0 +1,86 @@
+<section class="flex flex-col gap-3" aria-label="Month by month">
+  <h2 class="text-sm font-semibold text-text-secondary">Month by month</h2>
+  <div class="overflow-x-auto rounded-card border border-border bg-surface">
+    <table class="w-full text-left text-sm">
+      <thead class="bg-surface-subtle text-text-secondary">
+        <tr>
+          <th scope="col" class="px-4 py-3 font-semibold uppercase">Month</th>
+          @if (showPodPay()) {
+            <th scope="col" class="px-4 py-3 text-right font-semibold uppercase">Pod Pay</th>
+          }
+          <th scope="col" class="px-4 py-3 text-right font-semibold uppercase">Target</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold uppercase">Deal-done</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold uppercase">Variance</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold uppercase">%</th>
+          <th scope="col" class="px-4 py-3 text-right font-semibold uppercase">Rented</th>
+          <th scope="col" class="px-4 py-3 font-semibold uppercase">Zone</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        @for (row of months(); track row.month) {
+          <tr
+            [class.bg-accent-tint]="row.month === month()"
+            [class.text-text-muted]="row.net === null"
+          >
+            <th scope="row" class="px-4 py-3 font-semibold whitespace-nowrap">
+              {{ monthTag(row.month) }}
+            </th>
+            @if (showPodPay()) {
+              <td class="px-4 py-3 text-right tabular-nums">{{ amount(row.podPay) }}</td>
+            }
+            <td class="px-4 py-3 text-right tabular-nums">{{ money(row.target) }}</td>
+            <td class="px-4 py-3 text-right font-semibold tabular-nums">{{ amount(row.net) }}</td>
+            <td
+              class="px-4 py-3 text-right tabular-nums"
+              [class.text-success]="row.variance !== null && row.variance >= 0"
+              [class.text-danger]="row.variance !== null && row.variance < 0"
+            >
+              {{ amount(row.variance) }}
+            </td>
+            <td class="px-4 py-3 text-right tabular-nums">{{ percent(row.percent) }}</td>
+            <td class="px-4 py-3 text-right tabular-nums">{{ row.rented ?? '—' }}</td>
+            <td class="px-4 py-3">
+              @if (row.zone) {
+                <span
+                  class="rounded-control px-2 py-0.5 text-sm font-semibold"
+                  [class]="zoneClass(row.zone)"
+                  >{{ row.zone }}</span
+                >
+              } @else {
+                —
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot class="border-t-2 border-border-strong font-semibold">
+        <tr>
+          <th scope="row" class="px-4 py-3 whitespace-nowrap">{{ financialYear() }} total</th>
+          @if (showPodPay()) {
+            <td class="px-4 py-3 text-right tabular-nums">{{ amount(total().podPay) }}</td>
+          }
+          <td class="px-4 py-3 text-right tabular-nums">{{ money(total().target) }}</td>
+          <td class="px-4 py-3 text-right tabular-nums">{{ money(total().net) }}</td>
+          <td
+            class="px-4 py-3 text-right tabular-nums"
+            [class.text-success]="total().variance >= 0"
+            [class.text-danger]="total().variance < 0"
+          >
+            {{ money(total().variance) }}
+          </td>
+          <td class="px-4 py-3 text-right tabular-nums">{{ percent(total().percent) }}</td>
+          <td class="px-4 py-3 text-right tabular-nums">{{ total().rented }}</td>
+          <td class="px-4 py-3"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <p class="text-sm text-text-muted">
+    @if (showPodPay()) {
+      Pod Pay is the fixed pay of everyone counted in the team's pods that month.
+    }
+    The target is the team target used: the pods' targets (a multiple of Pod Pay, or an override),
+    or the team's own override. Deal-done is the net brokerage of deals done that month. Months
+    before deals were logged here show ₹0.
+  </p>
+</section>
