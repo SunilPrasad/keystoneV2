@@ -542,6 +542,12 @@ namespace App.Infrastructure.Persistence.Migrations
                             Code = "settings.manage",
                             IsSensitive = false,
                             Name = "Change company settings"
+                        },
+                        new
+                        {
+                            Code = "targets.set",
+                            IsSensitive = false,
+                            Name = "Set targets"
                         });
                 });
 
@@ -847,6 +853,67 @@ namespace App.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TargetOverride", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date")
+                        .HasColumnName("month");
+
+                    b.Property<Guid?>("PodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pod_id");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_target_overrides");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_target_overrides_tenant_id_created_by");
+
+                    b.HasIndex("TenantId", "PodId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ux_target_overrides_pod_month")
+                        .HasFilter("pod_id is not null");
+
+                    b.HasIndex("TenantId", "TeamId", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("ux_target_overrides_team_month")
+                        .HasFilter("pod_id is null");
+
+                    b.ToTable("target_overrides", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_target_overrides_amount", "amount >= 0");
+
+                            t.HasCheckConstraint("ck_target_overrides_month", "extract(day from month) = 1");
+                        });
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Team", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -900,6 +967,59 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.ToTable("teams", null, t =>
                         {
                             t.HasCheckConstraint("ck_teams_target_override", "target_override is null or target_override >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TeamTargetSettings", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<DateOnly>("FromMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("from_month");
+
+                    b.Property<decimal>("BuildingFrom")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("building_from");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal>("ExcellentFrom")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("excellent_from");
+
+                    b.Property<decimal>("TargetMultiple")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)")
+                        .HasColumnName("target_multiple");
+
+                    b.HasKey("TenantId", "TeamId", "FromMonth")
+                        .HasName("pk_team_target_settings");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_team_target_settings_tenant_id_created_by");
+
+                    b.ToTable("team_target_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_team_target_settings_from_month", "extract(day from from_month) = 1");
+
+                            t.HasCheckConstraint("ck_team_target_settings_rising", "building_from > 0 and building_from < target_multiple and target_multiple < excellent_from");
                         });
                 });
 
@@ -1293,6 +1413,35 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_security_group_permissions_security_groups_tenant_id_securi");
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TargetOverride", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_target_overrides_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_target_overrides_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Pod", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_target_overrides_pods_tenant_id_pod_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_target_overrides_teams_tenant_id_team_id");
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Team", b =>
                 {
                     b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
@@ -1313,6 +1462,29 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "DeletedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_teams_members_tenant_id_deleted_by");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TeamTargetSettings", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_team_target_settings_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_team_target_settings_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_team_target_settings_teams_tenant_id_team_id");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TeamWeeklyOff", b =>

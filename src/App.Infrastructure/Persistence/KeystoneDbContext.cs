@@ -32,6 +32,10 @@ public sealed class KeystoneDbContext(
 
     public DbSet<TeamWeeklyOff> TeamWeeklyOff => Set<TeamWeeklyOff>();
 
+    public DbSet<TeamTargetSettings> TeamTargetSettings => Set<TeamTargetSettings>();
+
+    public DbSet<TargetOverride> TargetOverrides => Set<TargetOverride>();
+
     public DbSet<Member> Members => Set<Member>();
 
     public DbSet<RosterLine> Roster => Set<RosterLine>();

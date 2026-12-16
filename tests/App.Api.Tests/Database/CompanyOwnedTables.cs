@@ -32,6 +32,14 @@ public static class CompanyOwnedTables
         ["company_weekly_off"] = "insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2031-01-01', 0)",
         ["team_weekly_off"] = "insert into team_weekly_off (tenant_id, team_id, from_month, choice, day_of_week) values (@tenant, @team, date '2031-01-01', 'Day', 0)",
         ["member_weekly_off"] = "insert into member_weekly_off (tenant_id, member_id, from_month, choice, day_of_week) values (@tenant, @member, date '2031-01-01', 'Day', 0)",
+        ["team_target_settings"] = """
+            insert into team_target_settings (tenant_id, team_id, from_month, target_multiple, building_from, excellent_from)
+              values (@tenant, @team, date '2031-01-01', 8, 6, 12)
+            """,
+        ["target_overrides"] = """
+            insert into target_overrides (tenant_id, id, team_id, pod_id, month, amount)
+              values (@tenant, gen_random_uuid(), @team, @pod, date '2031-01-01', 1)
+            """,
         ["audit_log"] = "insert into audit_log (tenant_id, id, action, entity_type) values (@tenant, gen_random_uuid(), 'test', 'test')",
     };
 
