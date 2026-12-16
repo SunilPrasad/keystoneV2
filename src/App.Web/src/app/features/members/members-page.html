@@ -1,0 +1,197 @@
+<app-page-header title="Members" crumb="Team setup">
+  @if (screen()?.canAdd && !adding()) {
+    <button hlmBtn type="button" class="h-11 px-5 text-body" (click)="startAdding()">
+      <ng-icon name="lucideUserPlus" size="18" aria-hidden="true" />
+      Add member
+    </button>
+  }
+</app-page-header>
+
+@if (loadError(); as message) {
+  <div hlmAlert variant="destructive">
+    <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+    <p hlmAlertDescription>{{ message }}</p>
+  </div>
+} @else if (screen(); as screen) {
+  <div class="flex flex-col gap-6">
+    @if (adding()) {
+      <form
+        class="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 md:p-7"
+        aria-label="Add member"
+        (submit)="$event.preventDefault(); add()"
+      >
+        <h2 class="text-lg font-semibold">Add member</h2>
+        <div class="grid gap-4 md:grid-cols-2" [formGroup]="person">
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="member-name" class="text-text-secondary">Name</label>
+            <input
+              hlmInput
+              id="member-name"
+              formControlName="name"
+              maxlength="200"
+              autocomplete="off"
+              class="h-11 text-body"
+            />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="member-email" class="text-text-secondary">Email</label>
+            <input
+              hlmInput
+              id="member-email"
+              type="email"
+              formControlName="email"
+              maxlength="320"
+              autocomplete="off"
+              class="h-11 text-body"
+            />
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="member-joined" class="text-text-secondary">Joined in</label>
+            <input
+              hlmInput
+              id="member-joined"
+              type="month"
+              formControlName="joinedMonth"
+              class="h-11 text-body"
+            />
+            <p class="text-sm text-text-muted">Members join on the 1st of the month.</p>
+          </div>
+          <label class="flex min-h-11 items-center gap-3 self-center text-body">
+            <input type="checkbox" formControlName="inSales" class="size-5 accent-primary" />
+            Works in a team (on the roster)
+          </label>
+        </div>
+
+        @if (person.controls.inSales.value) {
+          <app-roster-line-fields [form]="line" [teams]="screen.teams" idPrefix="new-line" />
+        } @else {
+          <p class="text-sm text-text-muted">
+            Someone outside sales, like an Admin, has no team, pod or position.
+          </p>
+        }
+
+        @if (addError(); as message) {
+          <div hlmAlert variant="destructive">
+            <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+            <p hlmAlertDescription>{{ message }}</p>
+          </div>
+        }
+
+        <div class="flex gap-2">
+          <button
+            hlmBtn
+            type="submit"
+            class="h-11 flex-1 px-5 text-body md:flex-none"
+            [disabled]="busy()"
+          >
+            Add member
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="h-11 flex-1 px-5 text-body md:flex-none"
+            (click)="adding.set(false)"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (screen.pods.length > 0) {
+      <section class="flex flex-col gap-3" aria-label="Pods this month">
+        <h2 class="text-sm font-semibold text-text-secondary">
+          Pods in {{ monthLabel(screen.currentMonth) }}
+        </h2>
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          @for (pod of screen.pods; track pod.podId) {
+            <div class="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+              <div class="flex items-baseline justify-between gap-3">
+                <span class="truncate font-semibold">{{ pod.teamName }} · {{ pod.podName }}</span>
+                @if (pod.podPay !== null) {
+                  <span class="shrink-0 text-sm text-text-secondary"
+                    >Pod Pay
+                    <strong class="font-semibold text-text tabular-nums">{{
+                      money(pod.podPay)
+                    }}</strong></span
+                  >
+                }
+              </div>
+              <span class="text-sm text-text-secondary">ASM: {{ pod.asmName ?? '—' }}</span>
+              @for (warning of pod.warnings; track warning) {
+                <p
+                  class="flex items-start gap-2 rounded-control bg-warning-bg px-3 py-2 text-sm text-warning"
+                >
+                  <ng-icon
+                    name="lucideTriangleAlert"
+                    size="16"
+                    class="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {{ warning }}
+                </p>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="flex flex-col gap-3" aria-label="Members">
+      <h2 class="text-sm font-semibold text-text-secondary">
+        Everyone ({{ screen.members.length }})
+      </h2>
+      @if (screen.members.length > 0) {
+        <ul
+          class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
+        >
+          @for (member of screen.members; track member.id) {
+            <li>
+              <a
+                [routerLink]="['/team-setup/members', member.id]"
+                class="flex min-h-14 flex-col gap-1 px-4 py-3 hover:bg-surface-subtle md:flex-row md:items-center md:gap-4"
+              >
+                <span class="flex-1 truncate font-semibold text-primary"
+                  >{{ member.name }}
+                  @if (member.isMe) {
+                    <span class="text-sm font-normal text-text-muted">(you)</span>
+                  }
+                </span>
+                <span class="text-sm text-text-secondary md:w-56">
+                  @if (member.teamName) {
+                    {{ member.teamName }}{{ member.podName ? ' · ' + member.podName : '' }}
+                  } @else if (member.leftDate) {
+                    Left
+                  } @else {
+                    Not on the roster
+                  }
+                </span>
+                <span class="text-sm text-text-secondary md:w-32">{{
+                  member.position ? positionLabels[member.position] : ''
+                }}</span>
+                @if (member.fixedPay !== null) {
+                  <span class="text-sm tabular-nums text-text-secondary md:w-28 md:text-right">{{
+                    money(member.fixedPay)
+                  }}</span>
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div
+          class="flex flex-col items-center gap-3 rounded-card border border-dashed border-border-strong px-6 py-12 text-center"
+        >
+          <ng-icon name="lucideUsers" size="28" class="text-text-muted" aria-hidden="true" />
+          <p class="text-body font-semibold">No members yet</p>
+          <p class="max-w-sm text-sm text-text-muted">
+            Add the people in your company, and place each one in a team and pod.
+          </p>
+        </div>
+      }
+    </section>
+  </div>
+} @else {
+  <p class="text-body text-text-muted">Loading members…</p>
+}

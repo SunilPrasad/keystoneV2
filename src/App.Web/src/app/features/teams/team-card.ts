@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideCalendarDays,
@@ -25,6 +26,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 
 import { problemMessage } from '../../core/problem';
 import { DayOfWeek, monthLabel, upcomingMonths } from '../../shared/calendar';
+import { positionLabels } from '../members/member-format';
 import { TeamsApi } from './teams.api';
 import { Pod, Team, Teams } from './teams.models';
 import { choiceValue, describe, toRequest, weeklyOffChoices } from './team-weekly-off';
@@ -43,6 +45,7 @@ type Mode =
   selector: 'app-team-card',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     NgIcon,
     HlmAlertImports,
     HlmButtonImports,
@@ -58,6 +61,8 @@ type Mode =
 })
 export class TeamCard {
   private readonly api = inject(TeamsApi);
+
+  protected readonly positionLabels = positionLabels;
 
   readonly team = input.required<Team>();
   readonly companyWeeklyOffDay = input<DayOfWeek | null>(null);
