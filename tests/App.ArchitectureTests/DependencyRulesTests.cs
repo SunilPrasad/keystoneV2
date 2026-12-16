@@ -8,7 +8,7 @@ namespace App.ArchitectureTests;
 
 public sealed class DependencyRulesTests
 {
-    private static readonly string[] Features = ["Company", "SignIn"];
+    private static readonly string[] Features = ["Company", "SignIn", "Teams"];
 
     [Theory]
     [InlineData("Microsoft.EntityFrameworkCore")]

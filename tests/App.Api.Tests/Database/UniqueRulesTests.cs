@@ -19,6 +19,28 @@ public sealed class UniqueRulesTests(DatabaseFixture database)
         await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
     }
 
+    [Fact, Trait("AC", "REQ-SETUP-002 AC-2")]
+    public async Task Team_names_are_unique_ignoring_capitals()
+    {
+        var company = await CompanySeed.CreateAsync(database);
+        await using var connection = await database.OpenAppConnectionAsync(company.TenantId);
+
+        var act = () => AddTeamAsync(connection, company, "rentals");
+
+        await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-002 AC-2")]
+    public async Task Pod_names_are_unique_in_a_team_ignoring_capitals()
+    {
+        var company = await CompanySeed.CreateAsync(database);
+        await using var connection = await database.OpenAppConnectionAsync(company.TenantId);
+
+        var act = () => AddPodAsync(connection, company, company.TeamId, "pod a");
+
+        await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
+    }
+
     [Fact, Trait("AC", "AC-3.1")]
     public async Task A_deleted_team_does_not_block_its_name()
     {
@@ -176,7 +198,7 @@ public sealed class UniqueRulesTests(DatabaseFixture database)
         var id = Guid.NewGuid();
         await Sql.ExecuteAsync(
             connection,
-            "insert into teams (tenant_id, id, name, team_type) values (@tenant, @id, @name, 'Isd')",
+            "insert into teams (tenant_id, id, name) values (@tenant, @id, @name)",
             ("tenant", company.TenantId),
             ("id", id),
             ("name", name));

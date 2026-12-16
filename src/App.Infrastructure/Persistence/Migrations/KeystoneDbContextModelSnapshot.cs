@@ -540,11 +540,6 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "DeletedBy")
                         .HasDatabaseName("ix_pods_tenant_id_deleted_by");
 
-                    b.HasIndex("TenantId", "TeamId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("ix_pods_tenant_id_team_id_name")
-                        .HasFilter("deleted_at is null");
-
                     b.ToTable("pods", (string)null);
                 });
 
@@ -828,12 +823,6 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(14,2)")
                         .HasColumnName("target_override");
 
-                    b.Property<string>("TeamType")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("team_type");
-
                     b.HasKey("TenantId", "Id")
                         .HasName("pk_teams");
 
@@ -843,16 +832,61 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "DeletedBy")
                         .HasDatabaseName("ix_teams_tenant_id_deleted_by");
 
-                    b.HasIndex("TenantId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("ix_teams_tenant_id_name")
-                        .HasFilter("deleted_at is null");
-
                     b.ToTable("teams", null, t =>
                         {
                             t.HasCheckConstraint("ck_teams_target_override", "target_override is null or target_override >= 0");
+                        });
+                });
 
-                            t.HasCheckConstraint("ck_teams_team_type", "team_type in ('Rentals', 'Isd', 'P2', 'Service')");
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TeamWeeklyOff", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TeamId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("team_id");
+
+                    b.Property<DateOnly>("FromMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("from_month");
+
+                    b.Property<string>("Choice")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("choice");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<short?>("DayOfWeek")
+                        .HasColumnType("smallint")
+                        .HasColumnName("day_of_week");
+
+                    b.HasKey("TenantId", "TeamId", "FromMonth")
+                        .HasName("pk_team_weekly_off");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_team_weekly_off_tenant_id_created_by");
+
+                    b.ToTable("team_weekly_off", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_team_weekly_off_choice", "choice in ('CompanyDefault', 'Day', 'None')");
+
+                            t.HasCheckConstraint("ck_team_weekly_off_day_by_choice", "(choice = 'Day') = (day_of_week is not null)");
+
+                            t.HasCheckConstraint("ck_team_weekly_off_day_of_week", "day_of_week between 0 and 6");
+
+                            t.HasCheckConstraint("ck_team_weekly_off_from_month", "extract(day from from_month) = 1");
                         });
                 });
 
@@ -1191,6 +1225,29 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "DeletedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_teams_members_tenant_id_deleted_by");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TeamWeeklyOff", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_team_weekly_off_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_team_weekly_off_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Team", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TeamId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_team_weekly_off_teams_tenant_id_team_id");
                 });
 #pragma warning restore 612, 618
         }

@@ -30,7 +30,7 @@ public sealed record CompanySeed(
             connection,
             """
             insert into tenants (id, name, status) values (@tenant, 'Company ' || @tenant::text, 'Active');
-            insert into teams (tenant_id, id, name, team_type) values (@tenant, @team, 'Rentals', 'Rentals');
+            insert into teams (tenant_id, id, name) values (@tenant, @team, 'Rentals');
             insert into pods (tenant_id, id, team_id, name) values (@tenant, @pod, @team, 'Pod A');
             insert into members (tenant_id, id, name, email, joined_date)
               values (@tenant, @member, 'Rahul', @email, date '2026-04-01');
@@ -39,6 +39,7 @@ public sealed record CompanySeed(
             insert into company_settings (tenant_id, name, time_zone, financial_year_start_month)
               values (@tenant, 'Company ' || @tenant::text, 'Asia/Kolkata', 4);
             insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2026-04-01', 2);
+            insert into team_weekly_off (tenant_id, team_id, from_month, choice, day_of_week) values (@tenant, @team, date '2026-04-01', 'Day', 0);
             insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
               values (@tenant, @line, @member, @team, @pod, 'Manager', 45000, date '2026-04-01');
             insert into security_groups (tenant_id, id, name, is_system) values (@tenant, @group, 'Admin', true);
