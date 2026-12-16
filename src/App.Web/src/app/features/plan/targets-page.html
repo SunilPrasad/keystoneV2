@@ -166,7 +166,8 @@
                 (submit)="$event.preventDefault(); saveSettings()"
               >
                 <p class="text-sm text-text-secondary">
-                  Multiples of Pod Pay, rising from left to right. They apply from
+                  Enter each as a multiple of Pod Pay, like 7 or 7.5, not a rupee amount. Each must
+                  be higher than the one before it. They apply from
                   {{ monthLabel(screen.month) }} onward; earlier months keep their settings.
                 </p>
                 <div class="grid grid-cols-3 items-end gap-3">
@@ -174,37 +175,58 @@
                     <label hlmLabel for="settings-building" class="text-text-secondary"
                       >Building from</label
                     >
-                    <input
-                      hlmInput
-                      id="settings-building"
-                      inputmode="decimal"
-                      [formControl]="building"
-                      class="h-11 w-full bg-surface text-body"
-                    />
+                    <div class="relative">
+                      <input
+                        hlmInput
+                        id="settings-building"
+                        inputmode="decimal"
+                        [formControl]="building"
+                        class="h-11 w-full bg-surface pr-8 text-body"
+                      />
+                      <span
+                        class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-text-muted"
+                        aria-hidden="true"
+                        >×</span
+                      >
+                    </div>
                   </div>
                   <div class="flex flex-col gap-1.5">
                     <label hlmLabel for="settings-multiple" class="text-text-secondary"
                       >Target</label
                     >
-                    <input
-                      hlmInput
-                      id="settings-multiple"
-                      inputmode="decimal"
-                      [formControl]="multiple"
-                      class="h-11 w-full bg-surface text-body"
-                    />
+                    <div class="relative">
+                      <input
+                        hlmInput
+                        id="settings-multiple"
+                        inputmode="decimal"
+                        [formControl]="multiple"
+                        class="h-11 w-full bg-surface pr-8 text-body"
+                      />
+                      <span
+                        class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-text-muted"
+                        aria-hidden="true"
+                        >×</span
+                      >
+                    </div>
                   </div>
                   <div class="flex flex-col gap-1.5">
                     <label hlmLabel for="settings-excellent" class="text-text-secondary"
                       >Excellent from</label
                     >
-                    <input
-                      hlmInput
-                      id="settings-excellent"
-                      inputmode="decimal"
-                      [formControl]="excellent"
-                      class="h-11 w-full bg-surface text-body"
-                    />
+                    <div class="relative">
+                      <input
+                        hlmInput
+                        id="settings-excellent"
+                        inputmode="decimal"
+                        [formControl]="excellent"
+                        class="h-11 w-full bg-surface pr-8 text-body"
+                      />
+                      <span
+                        class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-text-muted"
+                        aria-hidden="true"
+                        >×</span
+                      >
+                    </div>
                   </div>
                 </div>
                 <ng-container [ngTemplateOutlet]="errorBox" />
