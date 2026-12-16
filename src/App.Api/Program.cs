@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 
 using App.Api.Features.Company;
 using App.Api.Features.SignIn;
+using App.Api.Features.Teams;
 using App.Api.Platform.Audit;
 using App.Api.Platform.Authentication;
 using App.Api.Platform.Permissions;
@@ -41,6 +42,7 @@ app.UseAuthorization();
 
 app.MapSignInEndpoints();
 app.MapCompanyEndpoints();
+app.MapTeamEndpoints();
 
 app.Run();
 

@@ -54,6 +54,8 @@ public sealed class ApiClient(HttpClient http) : IDisposable
 
     public Task<HttpResponseMessage> PutAsync(string path, object body) => SendAsync(HttpMethod.Put, path, body);
 
+    public Task<HttpResponseMessage> DeleteAsync(string path) => SendAsync(HttpMethod.Delete, path);
+
     /// <summary>
     /// Like the app's sign-in page: fetches fresh anti-forgery tokens first, because tokens from an ended session
     /// belong to the old user and are refused.

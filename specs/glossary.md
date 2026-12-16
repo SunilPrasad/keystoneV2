@@ -5,8 +5,7 @@ Use these words, and only these, in specs, C#, SQL, Angular and the UI.
 | Term | Meaning | Code / SQL |
 |---|---|---|
 | Company | A customer that has bought the subscription. Called a tenant in code. | `Tenant`, `tenants` |
-| Team | A business unit inside a company, for example Rentals. | `Team`, `teams` |
-| Team type | The built-in flow a team follows: Rentals, ISD, P2, Service. | `TeamType` |
+| Team | A business unit inside a company, for example Rentals. Every team follows the same flow (Rentals in this phase); there is no team type. Has its own weekly off day or follows the company default. | `Team`, `teams`, `team_weekly_off` |
 | Pod | A group inside a team with its own funnel plan and target. A team has one or more pods. | `Pod`, `pods` |
 | Member | A person in the company: on the sales side, an admin, or both. One row per person, never duplicated. Their sign-in identity is a separate login. | `Member`, `members` |
 | Position | Where a member sits: Senior Manager (over all pods of a team), Manager, Sales Executive, Sales Coordinator. | `Position` |

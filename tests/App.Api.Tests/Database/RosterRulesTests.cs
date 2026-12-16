@@ -119,7 +119,7 @@ public sealed class RosterRulesTests(DatabaseFixture database)
         var otherTeam = Guid.NewGuid();
         await Sql.ExecuteAsync(
             connection,
-            "insert into teams (tenant_id, id, name, team_type) values (@tenant, @team, 'ISD', 'Isd')",
+            "insert into teams (tenant_id, id, name) values (@tenant, @team, 'ISD')",
             ("tenant", company.TenantId),
             ("team", otherTeam));
 

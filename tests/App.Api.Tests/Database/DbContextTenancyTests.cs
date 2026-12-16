@@ -46,7 +46,7 @@ public sealed class DbContextTenancyTests(DatabaseFixture database)
         var companyA = await CompanySeed.CreateAsync(database);
         var companyB = await CompanySeed.CreateAsync(database);
         await using var db = database.CreateAppDbContext(new FixedTenantContext(companyA.TenantId, companyA.MemberId));
-        var team = new Team { TenantId = companyB.TenantId, Name = "Service", TeamType = TeamType.Service };
+        var team = new Team { TenantId = companyB.TenantId, Name = "Service" };
 
         db.Teams.Add(team);
         await db.SaveChangesAsync();
@@ -59,7 +59,7 @@ public sealed class DbContextTenancyTests(DatabaseFixture database)
     public async Task Saving_without_a_company_is_refused()
     {
         await using var db = database.CreateAppDbContext(FixedTenantContext.None);
-        db.Teams.Add(new Team { Name = "Service", TeamType = TeamType.Service });
+        db.Teams.Add(new Team { Name = "Service" });
 
         var act = () => db.SaveChangesAsync();
 
@@ -72,7 +72,7 @@ public sealed class DbContextTenancyTests(DatabaseFixture database)
         var company = await CompanySeed.CreateAsync(database);
         await using (var db = database.CreateAppDbContext(new FixedTenantContext(company.TenantId, company.MemberId)))
         {
-            var isd = new Team { Name = "ISD", TeamType = TeamType.Isd };
+            var isd = new Team { Name = "ISD" };
             db.Teams.Add(isd);
             await db.SaveChangesAsync();
             db.Teams.Remove(isd);

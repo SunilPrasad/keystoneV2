@@ -8,7 +8,7 @@ public static class CompanyOwnedTables
 {
     public static readonly IReadOnlyDictionary<string, string> InsertNewRow = new Dictionary<string, string>
     {
-        ["teams"] = "insert into teams (tenant_id, id, name, team_type) values (@tenant, gen_random_uuid(), 'ISD', 'Isd')",
+        ["teams"] = "insert into teams (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'ISD')",
         ["pods"] = "insert into pods (tenant_id, id, team_id, name) values (@tenant, gen_random_uuid(), @team, 'Pod Z')",
         ["members"] = "insert into members (tenant_id, id, name, joined_date) values (@tenant, gen_random_uuid(), 'Priya', date '2026-06-01')",
         ["roster"] = """
@@ -30,6 +30,7 @@ public static class CompanyOwnedTables
             """,
         ["company_settings"] = "insert into company_settings (tenant_id, name, time_zone, financial_year_start_month) values (@tenant, 'X', 'UTC', 1)",
         ["company_weekly_off"] = "insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2031-01-01', 0)",
+        ["team_weekly_off"] = "insert into team_weekly_off (tenant_id, team_id, from_month, choice, day_of_week) values (@tenant, @team, date '2031-01-01', 'Day', 0)",
         ["audit_log"] = "insert into audit_log (tenant_id, id, action, entity_type) values (@tenant, gen_random_uuid(), 'test', 'test')",
     };
 
