@@ -232,4 +232,25 @@ describe('MembersPage (REQ-SETUP-003)', () => {
       },
     });
   });
+
+  it('adds someone outside sales with no roster line when Team is left empty', async () => {
+    const fixture = await render();
+    clickText(fixture, 'Add member');
+    set(fixture, '#member-name', 'Kiran');
+    set(fixture, '#member-email', 'kiran@example.com');
+
+    expect(page(fixture).querySelector('#new-line-position')).toBeNull();
+    expect(page(fixture).textContent).not.toContain('No team');
+    expect(page(fixture).textContent).not.toContain('Works in a team');
+    (
+      page(fixture).querySelector('form[aria-label="Add member"]') as HTMLFormElement
+    ).requestSubmit();
+
+    expect(http.expectOne('/api/members').request.body).toEqual({
+      name: 'Kiran',
+      email: 'kiran@example.com',
+      joinedDate: '2026-12-01',
+      firstLine: null,
+    });
+  });
 });
