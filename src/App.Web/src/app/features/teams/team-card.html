@@ -1,0 +1,316 @@
+<section
+  class="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 md:p-7"
+  [attr.aria-label]="team().name"
+>
+  <!-- Team name: view, rename or remove -->
+  @if (is('renameTeam')) {
+    <form
+      class="flex flex-col gap-2 md:flex-row md:items-end"
+      (submit)="$event.preventDefault(); renameTeam()"
+    >
+      <div class="flex flex-1 flex-col gap-1.5">
+        <label hlmLabel [for]="'team-name-' + team().id" class="text-text-secondary"
+          >Team name</label
+        >
+        <input
+          hlmInput
+          [id]="'team-name-' + team().id"
+          [formControl]="teamName"
+          maxlength="100"
+          class="h-11 text-body"
+        />
+      </div>
+      <div class="flex gap-2">
+        <button
+          hlmBtn
+          type="submit"
+          class="h-11 flex-1 px-5 text-body md:flex-none"
+          [disabled]="busy()"
+        >
+          Save
+        </button>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          class="h-11 flex-1 px-5 text-body md:flex-none"
+          (click)="cancel()"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="truncate text-lg font-semibold">{{ team().name }}</h2>
+      <div class="flex shrink-0 gap-1">
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="size-11 text-text-muted"
+          [attr.aria-label]="'Rename ' + team().name"
+          (click)="start({ kind: 'renameTeam' })"
+        >
+          <ng-icon name="lucidePencil" size="18" aria-hidden="true" />
+        </button>
+        <button
+          hlmBtn
+          variant="ghost"
+          size="icon"
+          type="button"
+          class="size-11 text-text-muted"
+          [attr.aria-label]="'Remove ' + team().name"
+          (click)="start({ kind: 'removeTeam' })"
+        >
+          <ng-icon name="lucideTrash2" size="18" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (is('removeTeam')) {
+    <div class="flex flex-col gap-3 rounded-control border border-danger/20 bg-danger-bg p-4">
+      <p class="text-body text-text">
+        Remove <strong>{{ team().name }}</strong> and its pods? Past months keep the name.
+      </p>
+      <div class="flex gap-2">
+        <button
+          hlmBtn
+          variant="destructive"
+          type="button"
+          class="h-11 flex-1 px-5 text-body md:flex-none"
+          [disabled]="busy()"
+          (click)="removeTeam()"
+        >
+          Remove team
+        </button>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          class="h-11 flex-1 px-5 text-body md:flex-none"
+          (click)="cancel()"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (error(); as message) {
+    <div hlmAlert variant="destructive">
+      <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+      <p hlmAlertDescription>{{ message }}</p>
+    </div>
+  }
+
+  <!-- Weekly off day -->
+  <div class="flex flex-col gap-3 rounded-control bg-surface-subtle px-4 py-3">
+    @if (is('weeklyOff')) {
+      <form class="flex flex-col gap-4" (submit)="$event.preventDefault(); saveWeeklyOff()">
+        <div class="grid gap-4 md:grid-cols-2">
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel [for]="'weekly-off-' + team().id" class="text-text-secondary"
+              >Weekly off day</label
+            >
+            <hlm-native-select
+              class="w-full"
+              [selectId]="'weekly-off-' + team().id"
+              [formControl]="weeklyOffValue"
+              selectClass="h-11 bg-surface text-body"
+            >
+              @for (option of choices(); track option.value) {
+                <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+              }
+            </hlm-native-select>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel [for]="'weekly-off-from-' + team().id" class="text-text-secondary"
+              >Applies from</label
+            >
+            <hlm-native-select
+              class="w-full"
+              [selectId]="'weekly-off-from-' + team().id"
+              [formControl]="weeklyOffFrom"
+              selectClass="h-11 bg-surface text-body"
+            >
+              @for (option of fromMonths(); track option.value) {
+                <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+              }
+            </hlm-native-select>
+          </div>
+        </div>
+        <p class="text-sm text-text-muted">Earlier months keep the old day.</p>
+        <div class="flex gap-2">
+          <button
+            hlmBtn
+            type="submit"
+            class="h-11 flex-1 px-5 text-body md:flex-none"
+            [disabled]="busy()"
+          >
+            Save
+          </button>
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="h-11 flex-1 px-5 text-body md:flex-none"
+            (click)="cancel()"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-sm text-text-secondary">
+          <ng-icon name="lucideCalendarDays" size="18" class="text-text-muted" aria-hidden="true" />
+          <span
+            >Weekly off: <strong class="font-semibold text-text">{{ weeklyOffNow() }}</strong></span
+          >
+        </div>
+        <button
+          hlmBtn
+          variant="link"
+          type="button"
+          class="h-11 px-1 text-body"
+          (click)="start({ kind: 'weeklyOff' })"
+        >
+          Change
+        </button>
+      </div>
+    }
+    @for (change of team().upcomingWeeklyOffChanges; track change.fromMonth) {
+      <p class="text-sm text-text-muted">
+        From {{ monthLabel(change.fromMonth) }}: {{ describe(change, companyWeeklyOffDay()) }}
+      </p>
+    }
+  </div>
+
+  <!-- Pods -->
+  <div class="flex flex-col gap-2">
+    <h3 class="text-sm font-semibold text-text-secondary">Pods</h3>
+    <ul class="flex flex-col divide-y divide-border rounded-control border border-border">
+      @for (pod of team().pods; track pod.id) {
+        <li class="flex flex-col gap-3 px-4 py-2">
+          @if (is('renamePod', pod.id)) {
+            <form
+              class="flex flex-col gap-2 py-1 md:flex-row"
+              (submit)="$event.preventDefault(); renamePod(pod.id)"
+            >
+              <label class="sr-only" [for]="'pod-name-' + pod.id">Pod name</label>
+              <input
+                hlmInput
+                [id]="'pod-name-' + pod.id"
+                [formControl]="podName"
+                maxlength="100"
+                class="h-11 flex-1 text-body"
+              />
+              <div class="flex gap-2">
+                <button
+                  hlmBtn
+                  type="submit"
+                  class="h-11 flex-1 px-5 text-body md:flex-none"
+                  [disabled]="busy()"
+                >
+                  Save
+                </button>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  class="h-11 flex-1 px-5 text-body md:flex-none"
+                  (click)="cancel()"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="flex items-center justify-between gap-3">
+              <span class="truncate text-body">{{ pod.name }}</span>
+              <div class="flex shrink-0 gap-1">
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  class="size-11 text-text-muted"
+                  [attr.aria-label]="'Rename ' + pod.name"
+                  (click)="start({ kind: 'renamePod', podId: pod.id }, pod)"
+                >
+                  <ng-icon name="lucidePencil" size="18" aria-hidden="true" />
+                </button>
+                <button
+                  hlmBtn
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  class="size-11 text-text-muted"
+                  [attr.aria-label]="'Remove ' + pod.name"
+                  (click)="start({ kind: 'removePod', podId: pod.id })"
+                >
+                  <ng-icon name="lucideTrash2" size="18" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          }
+          @if (is('removePod', pod.id)) {
+            <div
+              class="flex flex-col gap-3 rounded-control border border-danger/20 bg-danger-bg p-4"
+            >
+              <p class="text-body text-text">
+                Remove <strong>{{ pod.name }}</strong>? Past months keep the name.
+              </p>
+              <div class="flex gap-2">
+                <button
+                  hlmBtn
+                  variant="destructive"
+                  type="button"
+                  class="h-11 flex-1 px-5 text-body md:flex-none"
+                  [disabled]="busy()"
+                  (click)="removePod(pod.id)"
+                >
+                  Remove pod
+                </button>
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  class="h-11 flex-1 px-5 text-body md:flex-none"
+                  (click)="cancel()"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+
+    <form class="flex gap-2" (submit)="$event.preventDefault(); addPod()">
+      <label class="sr-only" [for]="'new-pod-' + team().id">New pod name</label>
+      <input
+        hlmInput
+        [id]="'new-pod-' + team().id"
+        [formControl]="newPod"
+        maxlength="100"
+        placeholder="New pod name"
+        class="h-11 flex-1 text-body"
+      />
+      <button
+        hlmBtn
+        variant="outline"
+        type="submit"
+        class="h-11 px-4 text-body"
+        [disabled]="busy()"
+      >
+        <ng-icon name="lucidePlus" size="18" aria-hidden="true" />
+        Add pod
+      </button>
+    </form>
+  </div>
+</section>

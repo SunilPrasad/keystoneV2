@@ -1,0 +1,61 @@
+<app-page-header title="Teams" crumb="Team setup" />
+
+@if (loadError(); as message) {
+  <div hlmAlert variant="destructive">
+    <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+    <p hlmAlertDescription>{{ message }}</p>
+  </div>
+} @else if (teams(); as screen) {
+  <div class="flex flex-col gap-6">
+    <form
+      class="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 md:p-7"
+      (submit)="$event.preventDefault(); addTeam()"
+    >
+      <label hlmLabel for="new-team" class="text-text-secondary">Add a team</label>
+      <div class="flex gap-2">
+        <input
+          hlmInput
+          id="new-team"
+          [formControl]="newTeam"
+          maxlength="100"
+          placeholder="For example Rentals"
+          class="h-11 flex-1 text-body"
+        />
+        <button hlmBtn type="submit" class="h-11 px-5 text-body" [disabled]="busy()">
+          <ng-icon name="lucidePlus" size="18" aria-hidden="true" />
+          Add team
+        </button>
+      </div>
+      <p class="text-sm text-text-muted">
+        A new team starts with one pod, "Pod A", which you can rename.
+      </p>
+      @if (addError(); as message) {
+        <div hlmAlert variant="destructive">
+          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+          <p hlmAlertDescription>{{ message }}</p>
+        </div>
+      }
+    </form>
+
+    @for (team of screen.teams; track team.id) {
+      <app-team-card
+        [team]="team"
+        [companyWeeklyOffDay]="screen.companyWeeklyOffDay"
+        [currentMonth]="screen.currentMonth"
+        (changed)="teams.set($event)"
+      />
+    } @empty {
+      <div
+        class="flex flex-col items-center gap-3 rounded-card border border-dashed border-border-strong px-6 py-12 text-center"
+      >
+        <ng-icon name="lucideUsers" size="28" class="text-text-muted" aria-hidden="true" />
+        <p class="text-body font-semibold">No teams yet</p>
+        <p class="max-w-sm text-sm text-text-muted">
+          Add your first team above. People, targets and results are organised by team and pod.
+        </p>
+      </div>
+    }
+  </div>
+} @else {
+  <p class="text-body text-text-muted">Loading teams…</p>
+}

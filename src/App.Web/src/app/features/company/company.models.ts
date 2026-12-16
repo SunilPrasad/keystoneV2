@@ -1,6 +1,7 @@
 /** Matches the API's records in App.Api/Features/Company (REQ-SETUP-001). Months are "yyyy-MM". */
-export type DayOfWeek =
-  'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday';
+import { DayOfWeek } from '../../shared/calendar';
+
+export type { DayOfWeek } from '../../shared/calendar';
 
 export interface CompanySummary {
   name: string;
