@@ -1,0 +1,157 @@
+<app-page-header title="Company settings" crumb="Team setup" />
+
+@if (loadError(); as message) {
+  <div hlmAlert variant="destructive">
+    <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+    <p hlmAlertDescription>{{ message }}</p>
+  </div>
+} @else if (settings(); as current) {
+  <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-6" novalidate>
+    <section class="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 md:p-7">
+      <h2 class="text-lg font-semibold">Company</h2>
+
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="name" class="text-text-secondary">Company name</label>
+        <input
+          hlmInput
+          id="name"
+          formControlName="name"
+          maxlength="200"
+          class="h-11 text-body"
+          [attr.aria-invalid]="showError('name')"
+          aria-describedby="name-error"
+        />
+        @if (showError('name')) {
+          <span id="name-error" class="text-sm text-danger">Enter the company name.</span>
+        }
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="timeZone" class="text-text-secondary">Time zone</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="timeZone"
+          formControlName="timeZone"
+          selectClass="h-11 text-body"
+        >
+          @for (option of timeZones(); track option.value) {
+            <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+          }
+        </hlm-native-select>
+        <span class="text-sm text-text-muted"
+          >"Today" and the current month follow this time zone.</span
+        >
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 md:p-7">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-lg font-semibold">Financial year</h2>
+        <span class="tabular text-sm font-medium text-text-muted"
+          >Current: {{ current.currentFinancialYear }}</span
+        >
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="fyStart" class="text-text-secondary">Financial year starts in</label>
+        <hlm-native-select
+          selectId="fyStart"
+          formControlName="financialYearStartMonth"
+          selectClass="h-11 text-body"
+          class="w-full md:w-72"
+        >
+          @for (option of months; track option.value) {
+            <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+          }
+        </hlm-native-select>
+        @if (current.financialYearLocked) {
+          <span class="text-sm text-text-muted"
+            >The financial year can't be changed after targets or deals are recorded.</span
+          >
+        } @else {
+          <span class="text-sm text-text-muted"
+            >It can be changed only until the first target or deal is recorded.</span
+          >
+        }
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 md:p-7">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-lg font-semibold">Default weekly off day</h2>
+        <span class="text-sm font-medium text-text-muted"
+          >This month: {{ current.weeklyOffDay ?? 'None' }}</span
+        >
+      </div>
+      <p class="text-sm text-text-muted">
+        Teams and people can have their own day. A change applies from the month you choose; earlier
+        months keep the old day.
+      </p>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="weeklyOff" class="text-text-secondary">Weekly off day</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="weeklyOff"
+            formControlName="weeklyOffDay"
+            selectClass="h-11 text-body"
+          >
+            @for (option of weeklyOff; track option.label) {
+              <option hlmNativeSelectOption [value]="option.value ?? ''">{{ option.label }}</option>
+            }
+          </hlm-native-select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel for="fromMonth" class="text-text-secondary">Applies from</label>
+          <hlm-native-select
+            class="w-full"
+            selectId="fromMonth"
+            formControlName="weeklyOffFromMonth"
+            selectClass="h-11 text-body"
+          >
+            @for (option of fromMonths(); track option.value) {
+              <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
+            }
+          </hlm-native-select>
+        </div>
+      </div>
+
+      @if (current.upcomingWeeklyOffChanges.length > 0) {
+        <ul
+          class="flex flex-col gap-2 rounded-control bg-surface-subtle px-4 py-3 text-sm text-text-secondary"
+        >
+          @for (change of current.upcomingWeeklyOffChanges; track change.fromMonth) {
+            <li>
+              From {{ monthLabel(change.fromMonth) }}: {{ change.day ?? 'no weekly off day' }}
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (saveError(); as message) {
+      <div hlmAlert variant="destructive">
+        <ng-icon name="lucideCircleAlert" aria-hidden="true" />
+        <p hlmAlertDescription>{{ message }}</p>
+      </div>
+    }
+    @if (saved()) {
+      <div hlmAlert variant="success">
+        <ng-icon name="lucideCircleCheck" aria-hidden="true" />
+        <p hlmAlertDescription>Company settings saved.</p>
+      </div>
+    }
+
+    <div class="flex justify-end">
+      <button hlmBtn type="submit" class="h-11 w-full px-5 text-body md:w-auto" [disabled]="busy()">
+        @if (busy()) {
+          <ng-icon name="lucideLoaderCircle" class="animate-spin" size="18" aria-hidden="true" />
+        }
+        Save changes
+      </button>
+    </div>
+  </form>
+} @else {
+  <p class="text-body text-text-muted">Loading company settings…</p>
+}

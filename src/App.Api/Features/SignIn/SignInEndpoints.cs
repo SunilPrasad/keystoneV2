@@ -11,7 +11,8 @@ namespace App.Api.Features.SignIn;
 
 public sealed record SignInRequest(string? Email, string? Password);
 
-public sealed record MeResponse(Guid MemberId, string Name, string? Email);
+/// <summary>The signed-in member and what they may do, so the app can hide pages they can't use.</summary>
+public sealed record MeResponse(Guid MemberId, string Name, string? Email, IReadOnlyDictionary<string, App.Domain.Security.PermissionScope> Permissions);
 
 /// <summary>REQ-PLAT-003: sign in, sign out, who am I, and the anti-forgery tokens the app needs first.</summary>
 public static class SignInEndpoints
@@ -73,14 +74,15 @@ public static class SignInEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<IResult> MeAsync(KeystoneDbContext database, RequestTenantContext tenant, CancellationToken cancellationToken)
+    private static async Task<IResult> MeAsync(
+        KeystoneDbContext database, RequestTenantContext tenant, MemberPermissions permissions, CancellationToken cancellationToken)
     {
         var memberId = tenant.Required.MemberId;
-        var me = await database.Members
+        var member = await database.Members
             .AsNoTracking()
-            .Where(member => member.Id == memberId)
-            .Select(member => new MeResponse(member.Id, member.Name, member.Email))
+            .Where(row => row.Id == memberId)
+            .Select(row => new { row.Id, row.Name, row.Email })
             .SingleAsync(cancellationToken);
-        return Results.Ok(me);
+        return Results.Ok(new MeResponse(member.Id, member.Name, member.Email, await permissions.AllAsync(cancellationToken)));
     }
 }

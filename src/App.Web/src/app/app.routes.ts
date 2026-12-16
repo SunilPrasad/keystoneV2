@@ -1,0 +1,32 @@
+import { Routes } from '@angular/router';
+
+import { signedInGuard, permissionGuard } from './core/guards';
+import { Shell } from './core/layout/shell';
+
+export const routes: Routes = [
+  {
+    path: 'sign-in',
+    loadComponent: () => import('./features/sign-in/sign-in-page').then((m) => m.SignInPage),
+    title: 'Sign in · Keystone',
+  },
+  {
+    path: '',
+    component: Shell,
+    canActivate: [signedInGuard],
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
+        title: 'Home · Keystone',
+      },
+      {
+        path: 'team-setup/company',
+        canActivate: [permissionGuard('settings.manage')],
+        loadComponent: () =>
+          import('./features/company/company-settings-page').then((m) => m.CompanySettingsPage),
+        title: 'Company settings · Keystone',
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];
