@@ -1,0 +1,144 @@
+<section class="flex flex-col gap-3" aria-label="Pod targets">
+  <h2 class="text-sm font-semibold text-text-secondary">Pods in {{ monthLabel(month()) }}</h2>
+
+  @if (editing(); as pod) {
+    <div class="rounded-card border border-border bg-surface p-5">
+      <app-target-override-form
+        [label]="pod.podName + ' target for ' + monthLabel(month())"
+        [current]="pod.override"
+        [busy]="busy()"
+        [error]="error()"
+        (saved)="saved.emit({ pod, amount: $event })"
+        (cancelled)="cancelled.emit()"
+      />
+    </div>
+  }
+
+  @if (pods().length === 0) {
+    <p class="text-sm text-text-muted">This team has no pods.</p>
+  } @else {
+    <!-- Desktop: one row per pod -->
+    <div class="hidden overflow-x-auto rounded-card border border-border bg-surface md:block">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-surface-subtle text-text-secondary">
+          <tr>
+            <th scope="col" class="px-4 py-3 font-semibold">Pod</th>
+            @if (showPodPay()) {
+              <th scope="col" class="px-4 py-3 font-semibold">Pod Pay</th>
+            }
+            <th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">
+              Calculated ({{ times(multiple()) }} Pod Pay)
+            </th>
+            <th scope="col" class="px-4 py-3 font-semibold">Override</th>
+            <th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">Pod target</th>
+            <th scope="col" class="px-4 py-3 font-semibold">Zones</th>
+            @if (canSetAnyPod()) {
+              <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (pod of pods(); track pod.podId) {
+            <tr>
+              <td class="px-4 py-3 font-semibold whitespace-nowrap">{{ pod.podName }}</td>
+              @if (showPodPay()) {
+                <td class="px-4 py-3 tabular-nums">
+                  {{ pod.podPay === null ? '—' : money(pod.podPay) }}
+                </td>
+              }
+              <td class="px-4 py-3 tabular-nums">{{ money(pod.computed) }}</td>
+              <td class="px-4 py-3 tabular-nums">
+                {{ pod.override === null ? '—' : money(pod.override) }}
+              </td>
+              <td class="px-4 py-3 font-semibold tabular-nums whitespace-nowrap">
+                {{ money(pod.used) }}
+                @if (pod.override !== null) {
+                  <span class="font-normal text-text-muted">(override)</span>
+                }
+              </td>
+              <td class="px-4 py-3 text-xs text-text-secondary">
+                <ng-container
+                  [ngTemplateOutlet]="zones"
+                  [ngTemplateOutletContext]="{ $implicit: pod }"
+                />
+              </td>
+              @if (canSetAnyPod()) {
+                <td class="px-4 py-3 text-right">
+                  @if (pod.canSet) {
+                    <button
+                      hlmBtn
+                      variant="outline"
+                      type="button"
+                      class="h-11 px-4 text-body whitespace-nowrap"
+                      (click)="edit.emit(pod)"
+                    >
+                      Set pod target
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Phone: one card per pod -->
+    <ul class="flex flex-col gap-3 md:hidden">
+      @for (pod of pods(); track pod.podId) {
+        <li class="flex flex-col gap-2 rounded-card border border-border bg-surface p-4">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="font-semibold">{{ pod.podName }}</span>
+            <span class="font-semibold tabular-nums"
+              >{{ money(pod.used) }}
+              @if (pod.override !== null) {
+                <span class="text-sm font-normal text-text-muted">(override)</span>
+              }
+            </span>
+          </div>
+          <span class="text-sm text-text-secondary">
+            @if (pod.podPay !== null) {
+              Pod Pay <span class="tabular-nums">{{ money(pod.podPay) }}</span> ·
+            }
+            Calculated {{ times(multiple()) }} =
+            <span class="tabular-nums">{{ money(pod.computed) }}</span>
+          </span>
+          <span class="text-xs text-text-secondary">
+            <ng-container
+              [ngTemplateOutlet]="zones"
+              [ngTemplateOutletContext]="{ $implicit: pod }"
+            />
+          </span>
+          @if (pod.canSet) {
+            <button
+              hlmBtn
+              variant="outline"
+              type="button"
+              class="h-11 self-start px-4 text-body"
+              (click)="edit.emit(pod)"
+            >
+              Set pod target
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @for (pod of pods(); track pod.podId) {
+    @for (warning of pod.warnings; track warning) {
+      <p
+        class="flex items-start gap-2 rounded-control bg-warning-bg px-4 py-3 text-sm text-warning"
+      >
+        <ng-icon name="lucideTriangleAlert" size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
+        {{ warning }}
+      </p>
+    }
+  }
+</section>
+
+<ng-template #zones let-pod>
+  <span class="whitespace-nowrap">Building {{ money(pod.zones.buildingFrom) }}</span> ·
+  <span class="whitespace-nowrap">Target {{ money(pod.zones.targetFrom) }}</span> ·
+  <span class="whitespace-nowrap">Excellent {{ money(pod.zones.excellentFrom) }}</span>
+</ng-template>
