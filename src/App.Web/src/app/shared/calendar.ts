@@ -36,3 +36,10 @@ export function upcomingMonths(currentMonth: string, count = 13): Option<string>
 export function monthLabel(month: string): string {
   return upcomingMonths(month, 1)[0].label;
 }
+
+/** "2026-12" moved by a number of months, for example -1 → "2026-11" and 1 → "2027-01". */
+export function shiftMonth(month: string, months: number): string {
+  const [year, number] = month.split('-').map(Number);
+  const date = new Date(Date.UTC(year, number - 1 + months, 1));
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+}

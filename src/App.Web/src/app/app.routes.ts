@@ -44,6 +44,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/members/member-page').then((m) => m.MemberPage),
         title: 'Member · Keystone',
       },
+      {
+        path: 'plan/targets',
+        canActivate: [permissionGuard('members.view')],
+        loadComponent: () => import('./features/plan/targets-page').then((m) => m.TargetsPage),
+        title: 'Pod targets · Keystone',
+      },
     ],
   },
   { path: '**', redirectTo: '' },
