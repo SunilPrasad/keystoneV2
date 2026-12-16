@@ -173,7 +173,7 @@
                 <th scope="col" class="px-4 py-3 font-semibold">Pod</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Position</th>
                 @if (showPay()) {
-                  <th scope="col" class="px-4 py-3 text-right font-semibold">Fixed pay</th>
+                  <th scope="col" class="px-4 py-3 font-semibold">Pay</th>
                 }
                 <th scope="col" class="px-4 py-3 font-semibold">In Pod Pay</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Can close deals</th>
@@ -185,7 +185,7 @@
             <tbody class="divide-y divide-border">
               @for (member of visibleMembers(); track member.id) {
                 <tr class="hover:bg-surface-subtle">
-                  <td class="px-4 py-3">
+                  <td class="px-4 py-3 whitespace-nowrap">
                     <a
                       [routerLink]="['/team-setup/members', member.id]"
                       class="font-semibold text-primary hover:underline"
@@ -195,12 +195,14 @@
                       <span class="text-text-muted"> (you)</span>
                     }
                   </td>
-                  <td class="px-4 py-3 text-text-secondary">{{ podText(member) }}</td>
+                  <td class="px-4 py-3 whitespace-nowrap text-text-secondary">
+                    {{ podText(member) }}
+                  </td>
                   <td class="px-4 py-3 text-text-secondary">
                     {{ member.position ? positionLabels[member.position] : '—' }}
                   </td>
                   @if (showPay()) {
-                    <td class="px-4 py-3 text-right tabular-nums">
+                    <td class="px-4 py-3 tabular-nums">
                       {{ member.fixedPay === null ? '—' : money(member.fixedPay) }}
                     </td>
                   }
