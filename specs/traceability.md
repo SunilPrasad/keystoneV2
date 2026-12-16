@@ -3,6 +3,6 @@
 | Requirement | Title | Status | Issue | Tests |
 |---|---|---|---|---|
 | REQ-PLAT-001 | Foundation data: company, teams, pods, members, security groups | Database done (98 tests pass); API and screens to come | [#1](https://github.com/SunilPrasad/keystoneV2/issues/1) (sub-issues #2 to #5) | `tests/App.Api.Tests/Database`, `tests/App.Domain.Tests` |
-| REQ-PLAT-002 | Design system: look and feel for every screen | Agreed; applied when the Angular app is created | (none yet) | Lint rules once the Angular app exists |
-| REQ-PLAT-003 | Sign-in foundation: email and password, sessions, first Admin | API done (PR A); sign-in screen in PR B | [#8](https://github.com/SunilPrasad/keystoneV2/issues/8) | `tests/App.Api.Tests/Api/SignInTests.cs`, `EndpointPermissionTests.cs` |
-| REQ-SETUP-001 | Company settings | Domain, database and API done (PR A); screen in PR B | [#9](https://github.com/SunilPrasad/keystoneV2/issues/9) | `tests/App.Domain.Tests/Settings`, `tests/App.Api.Tests/Api/CompanySettingsTests.cs` |
+| REQ-PLAT-002 | Design system: look and feel for every screen | Done: Spartan UI + Tailwind tokens in the Angular app | (none yet) | `npm run lint` (`scripts/check-design.mjs`), `src/app/shared/helm/utils/src/lib/hlm.spec.ts` |
+| REQ-PLAT-003 | Sign-in foundation: email and password, sessions, first Admin | Done: API (PR A) and sign-in screen (PR B) | [#8](https://github.com/SunilPrasad/keystoneV2/issues/8) | `tests/App.Api.Tests/Api/SignInTests.cs`, `EndpointPermissionTests.cs`, `src/App.Web/src/app/core/*.spec.ts`, `features/sign-in/sign-in-page.spec.ts` |
+| REQ-SETUP-001 | Company settings | Done: domain, database, API (PR A) and screen (PR B) | [#9](https://github.com/SunilPrasad/keystoneV2/issues/9) | `tests/App.Domain.Tests/Settings`, `tests/App.Api.Tests/Api/CompanySettingsTests.cs`, `src/App.Web/src/app/features/company/*.spec.ts` |

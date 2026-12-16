@@ -1,0 +1,20 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import './styles/tokens.css';
+@import './styles/spartan.css';
+
+@layer base {
+  html,
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+
+  /* Visible focus ring on every interactive element (design system: accessibility). */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -27,7 +27,9 @@ public sealed class SignInTests(DatabaseFixture database) : IDisposable
 
         signIn.StatusCode.Should().Be(HttpStatusCode.NoContent);
         me.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await me.Content.ReadFromJsonAsync<MeResponse>(ApiClient.Json))!.MemberId.Should().Be(company.AdminMemberId);
+        var body = (await me.Content.ReadFromJsonAsync<MeResponse>(ApiClient.Json))!;
+        body.MemberId.Should().Be(company.AdminMemberId);
+        body.Permissions.Should().ContainKey("settings.manage").WhoseValue.Should().Be(App.Domain.Security.PermissionScope.Company);
     }
 
     [Fact, Trait("AC", "REQ-PLAT-003 AC-2")]

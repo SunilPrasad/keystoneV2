@@ -10,8 +10,12 @@ Calm, clean business software: white space, soft greys, **one accent colour** (I
 
 ## Stack
 
-- Angular, **PrimeNG** (Aura preset, re-themed with the tokens below) and **Tailwind CSS**.
-- Tokens are defined **once**: as CSS variables in `src/styles/tokens.css`, and mapped into the Tailwind theme and the PrimeNG preset. Components use Tailwind classes or PrimeNG components, never raw hex values, pixel font sizes or one-off shadows.
+- Angular, **Spartan UI** (MIT licence, no licence key) and **Tailwind CSS**. Icons: **Lucide** via `@ng-icons/lucide`.
+  - Spartan's behaviour layer (`@spartan-ng/brain`) is an npm package. Its styled components (the "helm" layer) are generated **into our repo** at `src/app/shared/helm` with `npx ng g @spartan-ng/cli:ui <name>`, so we own and can adjust them.
+  - Drop-downs use Spartan's **native select**, so phones open their own picker.
+  - PrimeNG was dropped on 16-Dec-2026: from version 22 it needs a paid or yearly-renewed licence key and shows an "Invalid PrimeUI License" banner without one.
+- Tokens are defined **once**: as CSS variables in `src/styles/tokens.css`. `src/styles/spartan.css` points every Spartan colour name (`primary`, `input`, `ring`...) at one of our tokens. Components use Tailwind classes or Spartan components, never raw hex values, pixel font sizes or one-off shadows.
+- When a new token is added to the Tailwind theme (for example a text size), also register it in `src/app/shared/helm/utils/src/lib/hlm.ts`. Otherwise the class merge can mistake it for a colour and drop a component's own colour.
 - Each company can later set its own logo and accent colour. Code must read the accent from the `--color-accent-*` tokens, so a company's colour can replace Indigo at run time.
 
 ## Colour tokens
@@ -72,7 +76,7 @@ Money is formatted by one shared pipe that uses the company's currency and group
 | Stat card | Surface, border, caption label above a 22–24 / 600 tabular figure |
 | List row (phone) | Avatar (initials on `accent-tint`), name 15 / 600, detail 13 muted, chip on the right, at least 44 px tall |
 | Data table (desktop) | Surface with border and 14 px radius, `surface-subtle` header, row lines only, scrolls sideways inside its box |
-| Icons | One outline icon set at 2 px stroke (PrimeIcons or Lucide), sized 18–22 px |
+| Icons | One outline icon set at 2 px stroke (Lucide), sized 18–22 px |
 
 Shared pieces live in `src/app/shared/ui/` (page header, status chip, stat card, money pipe, empty state, confirm dialog). A new screen is built from these first.
 
@@ -97,6 +101,6 @@ Shared pieces live in `src/app/shared/ui/` (page header, status chip, stat card,
 
 ## How this is enforced
 
-- Tokens live in one file. Lint rules (Stylelint and the Tailwind plugin) reject raw hex colours and arbitrary values such as `text-[13px]` in component code.
+- Tokens live in one file. `npm run lint` runs ESLint, Stylelint and `scripts/check-design.mjs`, which rejects raw hex colours and Tailwind arbitrary values such as `text-[13px]` in our code under `src/app`. Spartan's generated `shared/helm` folder is skipped: its colours come through `spartan.css`.
 - Shared UI components are used before anything new is built. A new shared component is added to `src/app/shared/ui/` and to the table above.
 - Every UI pull request is checked against this page.

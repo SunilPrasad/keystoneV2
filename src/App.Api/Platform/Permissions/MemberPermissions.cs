@@ -21,6 +21,10 @@ public sealed class MemberPermissions(KeystoneDbContext database, RequestTenantC
         return granted.TryGetValue(code, out var scope) ? scope : null;
     }
 
+    /// <summary>Every permission the member has, for the app to show or hide pages (the API still checks each call).</summary>
+    public async Task<IReadOnlyDictionary<string, PermissionScope>> AllAsync(CancellationToken cancellationToken) =>
+        _granted ??= await LoadAsync(cancellationToken);
+
     private async Task<IReadOnlyDictionary<string, PermissionScope>> LoadAsync(CancellationToken cancellationToken)
     {
         if (tenantContext.ActingMemberId is not { } memberId)

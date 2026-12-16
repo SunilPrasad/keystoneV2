@@ -14,7 +14,7 @@ Non-negotiable:
 6. Ask before changing pay calculations, permissions, tenant isolation, schemas with data, or public API contracts.
 7. Run `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`, `npm run lint`, `npm test` before saying a task is done.
 8. Every commit cites its requirement ID (`REQ-…`); update `/specs/traceability.md`.
-9. Every screen and UI component follows `/specs/design-system.md` (Indigo accent, Inter, PrimeNG + Tailwind, phone first). Use the tokens and the shared components in `src/app/shared/ui/`. Never write raw colours, font sizes or one-off styles, and don't wait to be asked.
+9. Every screen and UI component follows `/specs/design-system.md` (Indigo accent, Inter, Spartan UI + Tailwind, phone first). Use the tokens, the Spartan components in `src/app/shared/helm/` and the shared components in `src/app/shared/ui/`. Never add PrimeNG (it needs a licence key from v22). Never write raw colours, font sizes or one-off styles, and don't wait to be asked.
 
 Specs live in `/specs`; the glossary is `/specs/glossary.md`.
 
@@ -29,7 +29,20 @@ Running the API locally:
 
 ```
 dotnet user-secrets --project src/App.Api set "ConnectionStrings:Keystone" "Host=localhost;Port=5432;Database=keystone;Username=app_user;Password=<local password>"
-dotnet run --project src/App.Api
+dotnet run --project src/App.Api --launch-profile https
+```
+
+If the API and the tests share one PostgreSQL server, give the API its own login that is a member of `app_user` (same rights, same RLS), because the tests reset `app_user`:
+`create role keystone_dev_app login nobypassrls password '<local password>' in role app_user;`
+
+Running the web app (proxies `/api` to the API at https://localhost:7144):
+
+```
+cd src/App.Web
+npm install
+npm start            # http://localhost:4200
+npm run lint         # ESLint + Stylelint + design-system check
+npm test
 ```
 
 Creating a company and its first Admin (operator only, REQ-PLAT-003 AC-9), on a connection as `keystone_owner`:

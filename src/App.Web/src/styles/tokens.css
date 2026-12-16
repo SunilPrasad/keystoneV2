@@ -1,0 +1,39 @@
+/*
+ * Keystone design tokens (specs/design-system.md). The ONLY place colours, fonts and radii are defined.
+ * Components use the Tailwind classes these create (bg-surface, text-muted, rounded-card...) or the Spartan components in src/app/shared/helm,
+ * never raw values. A company's own accent can later replace the --color-accent-* values at run time.
+ */
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  /* Body text: 15px / 1.5 (design system: type). Other sizes use Tailwind's scale. */
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+
+  --color-accent: #4338ca;
+  --color-accent-hover: #3730a3;
+  --color-accent-tint: #eef2ff;
+  --color-accent-dark: #312e81;
+
+  --color-bg: #f7f8fa;
+  --color-surface: #fff;
+  --color-surface-subtle: #f9fafb;
+  --color-border: #eaecf0;
+  --color-border-strong: #d0d5dd;
+
+  --color-text: #101828;
+  --color-text-secondary: #344054;
+  --color-text-muted: #475467;
+  --color-text-disabled: #98a2b3;
+
+  --color-success: #067647;
+  --color-success-bg: #ecfdf3;
+  --color-warning: #b54708;
+  --color-warning-bg: #fffaeb;
+  --color-danger: #b42318;
+  --color-danger-bg: #fef3f2;
+  --color-neutral-bg: #f2f4f7;
+
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+}

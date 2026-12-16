@@ -1,0 +1,37 @@
+import { Directive, input } from '@angular/core';
+import { classes } from '@spartan-ng/helm/utils';
+import { cva, type VariantProps } from 'class-variance-authority';
+
+const alertVariants = cva(
+  "grid gap-0.5 rounded-control border px-4 py-3 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>ng-icon]:grid-cols-[auto_1fr] has-[>ng-icon]:gap-x-2.5 *:[ng-icon]:row-span-2 *:[ng-icon]:translate-y-0.5 *:[ng-icon]:text-current *:[ng-icon:not([class*='text-'])]:text-[length:--spacing(4)] group/alert relative w-full",
+  {
+    variants: {
+      variant: {
+        default: 'bg-card text-card-foreground',
+        destructive: 'border-danger/20 bg-danger-bg text-danger',
+        success: 'border-success/20 bg-success-bg text-success',
+      },
+    },
+    defaultVariants: {
+      variant: 'default',
+    },
+  },
+);
+
+export type AlertVariants = VariantProps<typeof alertVariants>;
+
+@Directive({
+  selector: 'hlm-alert,[hlmAlert]',
+  exportAs: 'hlmAlert',
+  host: {
+    'data-slot': 'alert',
+    '[attr.role]': "variant() === 'success' ? 'status' : 'alert'",
+  },
+})
+export class HlmAlert {
+  public readonly variant = input<AlertVariants['variant']>('default');
+
+  constructor() {
+    classes(() => alertVariants({ variant: this.variant() }));
+  }
+}

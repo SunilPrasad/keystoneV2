@@ -1,0 +1,41 @@
+{
+  "extends": [
+    "stylelint-config-standard"
+  ],
+  "rules": {
+    "at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": [
+          "theme",
+          "plugin",
+          "apply",
+          "layer",
+          "tailwind",
+          "source",
+          "utility",
+          "variant"
+        ]
+      }
+    ],
+    "import-notation": "string",
+    "custom-property-pattern": null,
+    "no-descending-specificity": null,
+    "at-rule-prelude-no-invalid": null,
+    "custom-property-empty-line-before": null
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/app/**/*.css"
+      ],
+      "rules": {
+        "color-no-hex": true,
+        "color-named": "never",
+        "declaration-property-unit-allowed-list": {
+          "font-size": []
+        }
+      }
+    }
+  ]
+}

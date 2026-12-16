@@ -1,0 +1,26 @@
+/*
+ * Bridge from Spartan UI's colour names to Keystone tokens (specs/design-system.md).
+ * Spartan components (src/app/shared/helm) use shadcn-style names such as bg-primary or border-input;
+ * each is pointed at one of our tokens here, so the components carry the Keystone look without raw values.
+ */
+@theme inline {
+  --color-primary: var(--color-accent);
+  --color-primary-foreground: var(--color-surface);
+  --color-secondary: var(--color-accent-tint);
+  --color-secondary-foreground: var(--color-accent-dark);
+  --color-background: var(--color-surface);
+  --color-foreground: var(--color-text);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-text);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-text);
+  --color-muted: var(--color-neutral-bg);
+  --color-muted-foreground: var(--color-text-muted);
+  --color-accent-foreground: var(--color-accent-dark);
+  --color-destructive: var(--color-danger);
+  --color-input: var(--color-border-strong);
+  --color-ring: var(--color-accent);
+
+  /* Spartan rounds controls with rounded-md; make that our control radius. */
+  --radius-md: var(--radius-control);
+}
