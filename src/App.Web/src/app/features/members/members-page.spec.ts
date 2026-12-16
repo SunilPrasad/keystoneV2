@@ -25,7 +25,6 @@ const screen: Members = {
       inPodPay: true,
       canCloseDeals: true,
       weeklyOffDay: 'Sunday',
-      status: 'Leaving',
       isMe: false,
       canManage: true,
     },
@@ -44,7 +43,6 @@ const screen: Members = {
       inPodPay: false,
       canCloseDeals: false,
       weeklyOffDay: 'Tuesday',
-      status: 'Working',
       isMe: false,
       canManage: true,
     },
@@ -63,7 +61,6 @@ const screen: Members = {
       inPodPay: true,
       canCloseDeals: true,
       weeklyOffDay: 'Tuesday',
-      status: 'Working',
       isMe: false,
       canManage: true,
     },
@@ -158,14 +155,13 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(text).toContain('₹70,000');
   });
 
-  it('shows roster details and status for each member (REQ-SETUP-003b AC-1, AC-2)', async () => {
+  it('shows roster details for each member (REQ-SETUP-003b AC-1)', async () => {
     const text = page(await renderRentals()).textContent ?? '';
 
     expect(text).toContain('In Pod Pay');
     expect(text).toContain('Can close deals');
     expect(text).toContain('Sunday');
     expect(text).not.toContain('1 Apr 2026'); // the joining date is on the member's page
-    expect(text).toContain('Leaving');
     expect(text).not.toContain('rahul@example.com');
   });
 

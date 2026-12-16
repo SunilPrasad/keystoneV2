@@ -34,17 +34,3 @@ public sealed class MemberRulesTests
         MemberRules.NormaliseEmail(input).Should().Be(expected);
     }
 }
-public sealed class MemberStatusTests
-{
-    [Theory, Trait("AC", "REQ-SETUP-003b AC-2")]
-    [InlineData(null, MemberStatus.Working)]
-    [InlineData("2026-12-31", MemberStatus.Leaving)]
-    [InlineData("2027-03-31", MemberStatus.Leaving)]
-    [InlineData("2026-11-30", MemberStatus.Left)]
-    public void Status_follows_the_leaving_date(string? leftDate, MemberStatus expected)
-    {
-        var date = leftDate is null ? (DateOnly?)null : DateOnly.Parse(leftDate, System.Globalization.CultureInfo.InvariantCulture);
-
-        MemberRules.StatusFor(date, App.Domain.Common.MonthKey.Parse("2026-12")).Should().Be(expected);
-    }
-}

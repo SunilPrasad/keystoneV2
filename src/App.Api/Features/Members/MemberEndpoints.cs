@@ -125,7 +125,6 @@ public static class MemberEndpoints
                     month,
                     memberDays[member.Id],
                     line is null ? WeeklyOffSchedule.DayFor(month, companyDays) : TeamWeeklyOffSchedule.DayFor(month, teamDays[line.TeamId], companyDays)),
-                MemberRules.StatusFor(member.LeftDate, month),
                 member.Id == access.Viewer.MemberId,
                 access.CanManage(placement)));
         }
