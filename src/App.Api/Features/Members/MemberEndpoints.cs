@@ -84,6 +84,14 @@ public static class MemberEndpoints
             .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.Position, line.FixedPay, line.InPodPay, line.CanCloseDeals })
             .ToListAsync(cancellationToken);
 
+        // "In pod since" looks back over each member's pod lines (one query for all members).
+        var podHistory = (await database.Roster.AsNoTracking()
+                .Select(line => new { line.MemberId, line.FromMonth, line.UntilMonth, line.PodId })
+                .ToListAsync(cancellationToken))
+            .ToLookup(
+                line => line.MemberId,
+                line => new PodPeriod(MonthKey.FromFirstDay(line.FromMonth), line.UntilMonth is { } until ? MonthKey.FromFirstDay(until) : null, line.PodId));
+
         // Weekly off this month: the member's own change, else their team's, else the company's (three queries in all).
         var companyDays = await CompanyWeeklyOffAsync(database, cancellationToken);
         var teamDays = (await database.TeamWeeklyOff.AsNoTracking().ToListAsync(cancellationToken))
@@ -125,6 +133,7 @@ public static class MemberEndpoints
                     month,
                     memberDays[member.Id],
                     line is null ? WeeklyOffSchedule.DayFor(month, companyDays) : TeamWeeklyOffSchedule.DayFor(month, teamDays[line.TeamId], companyDays)),
+                PodTenure.InPodSince(podHistory[member.Id], month)?.ToString(),
                 MemberRules.StatusFor(member.LeftDate, month),
                 member.Id == access.Viewer.MemberId,
                 access.CanManage(placement)));
