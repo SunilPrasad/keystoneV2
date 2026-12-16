@@ -1,5 +1,8 @@
 import { Option } from '../../shared/calendar';
 import { MemberChange, MemberChangeItem, Position, RosterLine } from './members.models';
+import { longDate, money } from '../../shared/format';
+
+export { longDate, money };
 
 /** The words screens use for positions (glossary). */
 export const positionLabels: Record<Position, string> = {
@@ -18,18 +21,6 @@ export function ticksFor(position: Position): boolean {
   return position === 'Manager' || position === 'SalesExecutive';
 }
 
-const rupees = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
-
-/** Shows money the API sent; the screen never calculates pay. */
-export function money(amount: number | null): string {
-  return amount === null ? '' : rupees.format(amount);
-}
-
 /** "Apr 2026", short for lists. */
 export function shortMonth(month: string): string {
   const [year, number] = month.split('-').map(Number);
@@ -45,17 +36,6 @@ export function months(line: Pick<RosterLine, 'fromMonth' | 'untilMonth'>): stri
   return line.untilMonth
     ? `${shortMonth(line.fromMonth)} – ${shortMonth(line.untilMonth)}`
     : `From ${shortMonth(line.fromMonth)}`;
-}
-
-/** "2026-04-01" → "1 Apr 2026". */
-export function longDate(date: string): string {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 }
 
 /** "Team default", "None" or the day, as a member's weekly off reads. */

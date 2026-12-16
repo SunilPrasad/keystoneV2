@@ -5,7 +5,7 @@ import { lucideTriangleAlert } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 
 import { monthLabel } from '../../shared/calendar';
-import { money } from '../members/member-format';
+import { money } from '../../shared/format';
 import { TargetOverrideForm } from './target-override-form';
 import { times } from './targets.format';
 import { PodTarget } from './targets.models';

@@ -5,6 +5,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideBuilding2,
   lucideContact,
+  lucideHandshake,
   lucideHouse,
   lucideLogOut,
   lucideTarget,
@@ -30,6 +31,7 @@ interface NavItem {
     provideIcons({
       lucideBuilding2,
       lucideContact,
+      lucideHandshake,
       lucideHouse,
       lucideLogOut,
       lucideTarget,
@@ -68,6 +70,12 @@ export class Shell {
       label: 'Members',
       path: '/team-setup/members',
       icon: 'lucideContact',
+      permission: 'members.view',
+    },
+    {
+      label: 'Deals',
+      path: '/deals',
+      icon: 'lucideHandshake',
       permission: 'members.view',
     },
     {

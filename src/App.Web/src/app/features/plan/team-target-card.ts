@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 
 import { monthLabel } from '../../shared/calendar';
-import { money } from '../members/member-format';
+import { money } from '../../shared/format';
 import { TargetOverrideForm } from './target-override-form';
 import { TeamTarget } from './targets.models';
 
