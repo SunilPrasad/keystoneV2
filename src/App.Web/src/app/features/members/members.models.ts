@@ -21,8 +21,6 @@ export interface MemberRow {
   inPodPay: boolean | null;
   canCloseDeals: boolean | null;
   weeklyOffDay: DayOfWeek | null;
-  /** The month ("yyyy-MM") they moved into their current pod; null with no pod this month. */
-  inPodSince: string | null;
   status: MemberStatus;
   isMe: boolean;
   canManage: boolean;
