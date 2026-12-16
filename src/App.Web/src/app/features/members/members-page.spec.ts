@@ -180,7 +180,7 @@ describe('MembersPage (REQ-SETUP-003)', () => {
 
     set(fixture, '#team-filter', 't1');
     expect(names()).toEqual(['Rahul', 'Meera']);
-    expect(page(fixture).querySelector('tbody')?.textContent).toContain('Whole team');
+    expect(page(fixture).querySelector('tbody')?.textContent).not.toContain('Whole team');
 
     const podOnly = page(fixture).querySelector('input[type=checkbox]') as HTMLInputElement;
     podOnly.click();

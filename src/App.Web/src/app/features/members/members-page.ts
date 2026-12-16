@@ -124,9 +124,9 @@ export class MembersPage implements OnInit {
 
   /** The pod column: just the pod, with the team only when all teams are shown. */
   protected podText(member: MemberRow): string {
-    if (!member.teamName) return 'Not on the roster';
-    const pod = member.podName ?? 'Whole team';
-    return this.team() === 'all' ? `${member.teamName} · ${pod}` : pod;
+    if (!member.teamName) return '—';
+    if (this.team() !== 'all') return member.podName ?? '—';
+    return member.podName ? `${member.teamName} · ${member.podName}` : member.teamName;
   }
 
   protected yesNo(value: boolean | null): string {
