@@ -56,19 +56,14 @@
             />
             <p class="text-sm text-text-muted">Members join on the 1st of the month.</p>
           </div>
-          <label class="flex min-h-11 items-center gap-3 self-center text-body">
-            <input type="checkbox" formControlName="inSales" class="size-5 accent-primary" />
-            Works in a team (on the roster)
-          </label>
         </div>
 
-        @if (person.controls.inSales.value) {
-          <app-roster-line-fields [form]="line" [teams]="screen.teams" idPrefix="new-line" />
-        } @else {
-          <p class="text-sm text-text-muted">
-            Someone outside sales, like an Admin, has no team, pod or position.
-          </p>
-        }
+        <app-roster-line-fields
+          [form]="line"
+          [teams]="screen.teams"
+          [optionalTeam]="true"
+          idPrefix="new-line"
+        />
 
         @if (addError(); as message) {
           <div hlmAlert variant="destructive">

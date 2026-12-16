@@ -76,63 +76,70 @@ export function toLineRequest(form: RosterLineForm): RosterLineRequest {
             <option hlmNativeSelectOption [value]="team.id">{{ team.name }}</option>
           }
         </hlm-native-select>
+        @if (optionalTeam()) {
+          <p class="text-sm text-text-muted">
+            Leave empty for someone outside sales, like an Admin.
+          </p>
+        }
       </div>
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel [for]="idPrefix() + '-position'" class="text-text-secondary"
-          >Position</label
-        >
-        <hlm-native-select
-          class="w-full"
-          [selectId]="idPrefix() + '-position'"
-          formControlName="position"
-          selectClass="h-11 bg-surface text-body"
-        >
-          @for (option of positions; track option.value) {
-            <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
-          }
-        </hlm-native-select>
-      </div>
-      @if (needsPod()) {
+      @if (inTeam()) {
         <div class="flex flex-col gap-1.5">
-          <label hlmLabel [for]="idPrefix() + '-pod'" class="text-text-secondary">Pod</label>
+          <label hlmLabel [for]="idPrefix() + '-position'" class="text-text-secondary"
+            >Position</label
+          >
           <hlm-native-select
             class="w-full"
-            [selectId]="idPrefix() + '-pod'"
-            formControlName="podId"
+            [selectId]="idPrefix() + '-position'"
+            formControlName="position"
             selectClass="h-11 bg-surface text-body"
           >
-            <option hlmNativeSelectOption value="">Choose a pod</option>
-            @for (pod of pods(); track pod.id) {
-              <option hlmNativeSelectOption [value]="pod.id">{{ pod.name }}</option>
+            @for (option of positions; track option.value) {
+              <option hlmNativeSelectOption [value]="option.value">{{ option.label }}</option>
             }
           </hlm-native-select>
         </div>
-      } @else {
-        <p class="self-end pb-2.5 text-sm text-text-muted">
-          A Senior Manager sits over the whole team, with no pod.
-        </p>
+        @if (needsPod()) {
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel [for]="idPrefix() + '-pod'" class="text-text-secondary">Pod</label>
+            <hlm-native-select
+              class="w-full"
+              [selectId]="idPrefix() + '-pod'"
+              formControlName="podId"
+              selectClass="h-11 bg-surface text-body"
+            >
+              <option hlmNativeSelectOption value="">Choose a pod</option>
+              @for (pod of pods(); track pod.id) {
+                <option hlmNativeSelectOption [value]="pod.id">{{ pod.name }}</option>
+              }
+            </hlm-native-select>
+          </div>
+        } @else {
+          <p class="self-end pb-2.5 text-sm text-text-muted">
+            A Senior Manager sits over the whole team, with no pod.
+          </p>
+        }
+        <div class="flex flex-col gap-1.5">
+          <label hlmLabel [for]="idPrefix() + '-pay'" class="text-text-secondary"
+            >Fixed pay (₹ a month)</label
+          >
+          <input
+            hlmInput
+            [id]="idPrefix() + '-pay'"
+            formControlName="fixedPay"
+            inputmode="decimal"
+            placeholder="For example 25000"
+            class="h-11 text-body"
+          />
+        </div>
+        <label class="flex min-h-11 items-center gap-3 text-body">
+          <input type="checkbox" formControlName="inPodPay" class="size-5 accent-primary" />
+          In Pod Pay
+        </label>
+        <label class="flex min-h-11 items-center gap-3 text-body">
+          <input type="checkbox" formControlName="canCloseDeals" class="size-5 accent-primary" />
+          Can close deals
+        </label>
       }
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel [for]="idPrefix() + '-pay'" class="text-text-secondary"
-          >Fixed pay (₹ a month)</label
-        >
-        <input
-          hlmInput
-          [id]="idPrefix() + '-pay'"
-          formControlName="fixedPay"
-          inputmode="decimal"
-          placeholder="For example 25000"
-          class="h-11 text-body"
-        />
-      </div>
-      <label class="flex min-h-11 items-center gap-3 text-body">
-        <input type="checkbox" formControlName="inPodPay" class="size-5 accent-primary" />
-        In Pod Pay
-      </label>
-      <label class="flex min-h-11 items-center gap-3 text-body">
-        <input type="checkbox" formControlName="canCloseDeals" class="size-5 accent-primary" />
-        Can close deals
-      </label>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -141,6 +148,8 @@ export class RosterLineFields {
   readonly form = input.required<RosterLineForm>();
   readonly teams = input.required<TeamOption[]>();
   readonly idPrefix = input.required<string>();
+  /** Team may be left empty: the member is then outside sales and gets no roster line (REQ-SETUP-003). */
+  readonly optionalTeam = input(false);
 
   protected readonly positions = positionOptions;
 
@@ -149,6 +158,9 @@ export class RosterLineFields {
       switchMap((form) => form.valueChanges.pipe(startWith(form.getRawValue()))),
     ),
   );
+
+  /** Position, pod, pay and the ticks show once a team is chosen. */
+  protected readonly inTeam = computed(() => !!this.value()?.teamId);
 
   protected readonly needsPod = computed(() => this.value()?.position !== 'SeniorManager');
 

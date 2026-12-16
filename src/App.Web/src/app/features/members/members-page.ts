@@ -66,7 +66,6 @@ export class MembersPage implements OnInit {
     name: new FormControl('', { nonNullable: true }),
     email: new FormControl('', { nonNullable: true }),
     joinedMonth: new FormControl('', { nonNullable: true }),
-    inSales: new FormControl(true, { nonNullable: true }),
   });
   protected readonly line = rosterLineForm();
 
@@ -154,7 +153,7 @@ export class MembersPage implements OnInit {
           name: person.name,
           email: person.email,
           joinedDate: person.joinedMonth ? `${person.joinedMonth}-01` : '',
-          firstLine: person.inSales ? toLineRequest(this.line) : null,
+          firstLine: this.line.controls.teamId.value ? toLineRequest(this.line) : null,
         }),
       );
       await this.router.navigate(['/team-setup/members', added.id]);
