@@ -14,9 +14,17 @@ import { problemMessage } from '../../core/problem';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { ErrorAlert } from '../../shared/ui/error-alert';
 import { StatusChip } from '../../shared/ui/status-chip';
+import { SuccessAlert } from '../../shared/ui/success-alert';
 import { MembersApi } from './members.api';
 import { MemberAccess, MemberSignIn } from './members.models';
-import { canInvite, expiryText, lastSignInText, statusLabel, statusTone } from './sign-in-format';
+import {
+  canInvite,
+  expiryText,
+  invitationSentText,
+  lastSignInText,
+  statusLabel,
+  statusTone,
+} from './sign-in-format';
 
 /**
  * REQ-SETUP-005 on a member's page: invitation status, last sign-in, and for people with Manage logins the Invite,
@@ -24,7 +32,7 @@ import { canInvite, expiryText, lastSignInText, statusLabel, statusTone } from '
  */
 @Component({
   selector: 'app-member-sign-in-card',
-  imports: [HlmButtonImports, ConfirmDialog, ErrorAlert, StatusChip],
+  imports: [HlmButtonImports, ConfirmDialog, ErrorAlert, StatusChip, SuccessAlert],
   template: `
     <section
       class="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 md:p-7"
@@ -46,11 +54,7 @@ import { canInvite, expiryText, lastSignInText, statusLabel, statusTone } from '
           </div>
         }
       </dl>
-      @if (sent(); as message) {
-        <p class="rounded-control bg-success-bg px-4 py-3 text-sm text-success" role="status">
-          {{ message }}
-        </p>
-      }
+      <app-success-alert [message]="sent()" />
       <app-error-alert [message]="error()" />
 
       @if (canManage()) {
@@ -134,6 +138,7 @@ export class MemberSignInCard {
 
   readonly memberId = input.required<string>();
   readonly name = input.required<string>();
+  readonly email = input.required<string>();
   readonly signIn = input.required<MemberSignIn>();
   readonly leftDate = input<string | null>(null);
   readonly isMe = input(false);
@@ -152,13 +157,15 @@ export class MemberSignInCard {
   protected readonly canInvite = canInvite;
 
   protected invite(): Promise<void> {
-    return this.run(this.api.invite(this.memberId()), `Invitation sent to ${this.name()}.`);
+    return this.run(this.api.invite(this.memberId()), (access) =>
+      invitationSentText(this.name(), this.email(), access),
+    );
   }
 
   protected cancelInvitation(): Promise<void> {
     return this.run(
       this.api.cancelInvitation(this.memberId()),
-      'Invitation cancelled. The link no longer works.',
+      () => 'Invitation cancelled. The link in the email no longer works.',
     );
   }
 
@@ -173,16 +180,20 @@ export class MemberSignInCard {
   }
 
   protected setActive(active: boolean): Promise<void> {
-    return this.run(this.api.setActive(this.memberId(), active), null);
+    return this.run(this.api.setActive(this.memberId(), active), () => null);
   }
 
-  private async run(request: Observable<MemberAccess>, success: string | null): Promise<void> {
+  private async run(
+    request: Observable<MemberAccess>,
+    success: (access: MemberAccess) => string | null,
+  ): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     this.sent.set(null);
     try {
-      this.changed.emit(await firstValueFrom(request));
-      this.sent.set(success);
+      const access = await firstValueFrom(request);
+      this.changed.emit(access);
+      this.sent.set(success(access));
     } catch (error) {
       this.error.set(problemMessage(error));
     } finally {

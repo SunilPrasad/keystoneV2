@@ -19,6 +19,7 @@ describe('MemberSignInCard (REQ-SETUP-005)', () => {
     const fixture = TestBed.createComponent(MemberSignInCard);
     fixture.componentRef.setInput('memberId', 'm1');
     fixture.componentRef.setInput('name', 'Riya');
+    fixture.componentRef.setInput('email', 'riya@example.com');
     fixture.componentRef.setInput('signIn', signIn);
     fixture.componentRef.setInput('canManage', options.canManage ?? true);
     fixture.componentRef.setInput('isMe', options.isMe ?? false);
@@ -66,8 +67,29 @@ describe('MemberSignInCard (REQ-SETUP-005)', () => {
     fixture.detectChanges();
 
     expect(changes).toEqual([access]);
-    expect(page.textContent).toContain('Invitation cancelled. The link no longer works.');
+    expect(page.textContent).toContain(
+      'Invitation cancelled. The link in the email no longer works.',
+    );
     expect(button(page, 'Resend invitation')).toBeDefined();
+  });
+
+  it('says who the invitation went to and until when the link works (AC-2)', async () => {
+    const { fixture, page } = render({
+      ...invited,
+      status: 'NotInvited',
+      invitationExpiresAt: null,
+    });
+
+    button(page, 'Invite')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/members/m1/invitation' })
+      .flush({ memberId: 'm1', ...invited });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(page.querySelector('[role="status"]')?.textContent).toContain(
+      'Invitation sent to Riya (riya@example.com). The link works until 24 Dec 2026.',
+    );
   });
 
   it("shows the API's message when the email is not sent", async () => {
@@ -78,14 +100,12 @@ describe('MemberSignInCard (REQ-SETUP-005)', () => {
     });
 
     button(page, 'Invite')!.click();
-    http
-      .expectOne('/api/members/m1/invitation')
-      .flush(
-        {
-          detail: "The invitation email couldn't be sent. Check the email settings and try again.",
-        },
-        { status: 503, statusText: 'Service Unavailable' },
-      );
+    http.expectOne('/api/members/m1/invitation').flush(
+      {
+        detail: "The invitation email couldn't be sent. Check the email settings and try again.",
+      },
+      { status: 503, statusText: 'Service Unavailable' },
+    );
     await fixture.whenStable();
     fixture.detectChanges();
 

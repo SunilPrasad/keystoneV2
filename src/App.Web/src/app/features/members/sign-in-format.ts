@@ -45,6 +45,27 @@ export function expiryText(signIn: MemberSignIn): string | null {
   return signIn.status === 'Expired' ? `Link expired ${day}` : `Link expires ${day}`;
 }
 
+/** "Invitation sent to Riya (riya@example.com). The link works until 24 Dec 2026." */
+export function invitationSentText(
+  name: string,
+  email: string,
+  access: { invitationExpiresAt: string | null },
+): string {
+  const until =
+    access.invitationExpiresAt === null
+      ? ''
+      : ` The link works until ${day(access.invitationExpiresAt)}.`;
+  return `Invitation sent to ${name} (${email}).${until}`;
+}
+
+function day(value: string): string {
+  return new Date(value).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 function dateTime(value: string): string {
   return new Date(value).toLocaleString('en-GB', {
     day: 'numeric',

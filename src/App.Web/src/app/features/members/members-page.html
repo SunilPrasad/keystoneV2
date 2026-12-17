@@ -198,11 +198,7 @@
           </div>
         }
       </div>
-      @if (removeResult(); as message) {
-        <p class="rounded-control bg-success-bg px-4 py-3 text-sm text-success" role="status">
-          {{ message }}
-        </p>
-      }
+      <app-success-alert [message]="removeResult()" />
       @for (message of removeErrors(); track message) {
         <div hlmAlert variant="destructive">
           <ng-icon name="lucideCircleAlert" aria-hidden="true" />

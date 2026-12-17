@@ -29,6 +29,8 @@ import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../shared/ui/page-header';
 import { DesignationField } from './designation-field';
 import { MemberSignInSummary } from './member-sign-in-summary';
+import { invitationSentText } from './sign-in-format';
+import { SuccessAlert } from '../../shared/ui/success-alert';
 import { money } from './member-format';
 import { MembersApi } from './members.api';
 import { MemberRow, Members, toSignIn } from './members.models';
@@ -51,6 +53,7 @@ import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-f
     RosterLineFields,
     DesignationField,
     MemberSignInSummary,
+    SuccessAlert,
   ],
   providers: [
     provideIcons({ lucideCircleAlert, lucideTriangleAlert, lucideUserPlus, lucideUsers }),
@@ -225,7 +228,7 @@ export class MembersPage implements OnInit {
               ),
             },
       );
-      this.removeResult.set(`Invitation sent to ${member.name}.`);
+      this.removeResult.set(invitationSentText(member.name, member.email, access));
     } catch (error) {
       this.removeErrors.set([problemMessage(error)]);
     } finally {

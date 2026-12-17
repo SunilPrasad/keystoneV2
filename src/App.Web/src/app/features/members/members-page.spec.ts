@@ -358,7 +358,9 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(page(fixture).textContent).toContain('Invitation sent to Meera.');
+    expect(page(fixture).textContent).toContain(
+      'Invitation sent to Meera (meera@example.com). The link works until 24 Dec 2026.',
+    );
     expect(page(fixture).querySelector('button[aria-label="Invite Meera"]')).toBeNull();
   });
 
