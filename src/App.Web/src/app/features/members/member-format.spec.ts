@@ -28,8 +28,8 @@ describe('member change history wording (REQ-SETUP-003b)', () => {
     expect(changeText({ field: 'pod', before: 'Pod A', after: 'Pod B' })).toBe(
       'Pod: Pod A → Pod B',
     );
-    expect(changeText({ field: 'position', before: 'SalesExecutive', after: 'Manager' })).toBe(
-      'Position: SE → ASM',
+    expect(changeText({ field: 'designation', before: 'SE', after: 'Pod Manager' })).toBe(
+      'Designation: SE → Pod Manager',
     );
     expect(changeText({ field: 'inPodPay', before: 'true', after: 'false' })).toBe(
       'In Pod Pay turned off',

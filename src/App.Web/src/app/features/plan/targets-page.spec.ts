@@ -36,7 +36,6 @@ const screen: Targets = {
     {
       podId: 'p1',
       podName: 'Pod A',
-      asmName: 'Rahul',
       podPay: 70000,
       computed: 490000,
       override: null,
@@ -48,7 +47,6 @@ const screen: Targets = {
     {
       podId: 'p2',
       podName: 'Pod B',
-      asmName: null,
       podPay: 0,
       computed: 0,
       override: 350000,

@@ -51,6 +51,13 @@ export const routes: Routes = [
         title: 'Roles · Keystone',
       },
       {
+        path: 'team-setup/designations',
+        canActivate: [permissionGuard('designations.manage')],
+        loadComponent: () =>
+          import('./features/designations/designations-page').then((m) => m.DesignationsPage),
+        title: 'Designations · Keystone',
+      },
+      {
         path: 'plan/targets',
         canActivate: [permissionGuard('targets.view')],
         loadComponent: () => import('./features/plan/targets-page').then((m) => m.TargetsPage),

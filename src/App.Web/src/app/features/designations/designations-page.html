@@ -1,0 +1,50 @@
+<app-page-header title="Designations" crumb="Team setup" />
+
+@if (loadError(); as message) {
+  <app-error-alert [message]="message" />
+} @else if (list(); as screen) {
+  <div class="flex flex-col gap-6">
+    <form
+      class="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 md:p-7"
+      (submit)="$event.preventDefault(); add()"
+    >
+      <label hlmLabel for="new-designation" class="text-text-secondary">Add a designation</label>
+      <div class="flex gap-2">
+        <input
+          hlmInput
+          id="new-designation"
+          [formControl]="newName"
+          maxlength="100"
+          placeholder="For example Sales Executive"
+          class="h-11 flex-1 text-body"
+        />
+        <button hlmBtn type="submit" class="h-11 px-5 text-body" [disabled]="busy()">
+          <ng-icon name="lucidePlus" size="18" aria-hidden="true" />
+          Add
+        </button>
+      </div>
+      <p class="text-sm text-text-muted">
+        A designation is a job title in your company's words. It's a label only: access comes from
+        roles, and pay and targets from the roster.
+      </p>
+      <app-error-alert [message]="addError()" />
+    </form>
+
+    @if (screen.designations.length > 0) {
+      <ul
+        class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
+        aria-label="Designations"
+      >
+        @for (designation of screen.designations; track designation.id) {
+          <app-designation-row [designation]="designation" (changed)="list.set($event)" />
+        }
+      </ul>
+    } @else {
+      <p class="text-center text-sm text-text-muted">
+        No designations yet. Add your company's first one above.
+      </p>
+    }
+  </div>
+} @else {
+  <p class="text-body text-text-muted">Loading designations…</p>
+}

@@ -31,7 +31,7 @@
         <option hlmNativeSelectOption value="">Choose a person</option>
         @for (person of options().closers; track person.memberId) {
           <option hlmNativeSelectOption [value]="person.memberId">
-            {{ person.name }} · {{ person.podName }}
+            {{ personText(person) }}
           </option>
         }
       </hlm-native-select>
@@ -86,7 +86,9 @@
       >
         <option hlmNativeSelectOption value="">No coordinator</option>
         @for (person of options().coordinators; track person.memberId) {
-          <option hlmNativeSelectOption [value]="person.memberId">{{ person.name }}</option>
+          <option hlmNativeSelectOption [value]="person.memberId">
+            {{ personText(person) }}
+          </option>
         }
       </hlm-native-select>
     </div>

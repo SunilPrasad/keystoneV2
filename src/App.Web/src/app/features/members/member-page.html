@@ -56,7 +56,7 @@
         class="flex items-start gap-2 rounded-control bg-surface-subtle px-4 py-3 text-sm text-text-secondary"
       >
         <ng-icon name="lucideInfo" size="16" class="mt-0.5 shrink-0" aria-hidden="true" />
-        Ask someone else to change your own pay or position.
+        Ask someone else to change your own pay or pod.
       </p>
     }
 
@@ -89,6 +89,11 @@
                 class="h-11 text-body"
               />
             </div>
+            <app-designation-field
+              [control]="designation"
+              [designations]="designations()"
+              selectId="edit-designation"
+            />
           </div>
           <ng-container [ngTemplateOutlet]="actions" />
         </form>
@@ -98,6 +103,10 @@
             <div>
               <dt class="text-text-muted">Email</dt>
               <dd class="break-all text-body">{{ member.email }}</dd>
+            </div>
+            <div>
+              <dt class="text-text-muted">Designation</dt>
+              <dd class="text-body">{{ member.designation ?? '—' }}</dd>
             </div>
             <div>
               <dt class="text-text-muted">Joined</dt>
@@ -140,7 +149,7 @@
             class="h-11 px-4 text-body"
             (click)="start('change')"
           >
-            Change pay, position or pod
+            Change pay or pod
           </button>
         }
       </div>
@@ -148,7 +157,7 @@
       @if (is('change')) {
         <form
           class="flex flex-col gap-4 rounded-control bg-surface-subtle p-4"
-          aria-label="Change pay, position or pod"
+          aria-label="Change pay or pod"
           (submit)="$event.preventDefault(); save()"
         >
           <app-roster-line-fields [form]="line" [teams]="teams()" idPrefix="change-line" />
@@ -183,10 +192,6 @@
           <div>
             <dt class="text-text-muted">Pod</dt>
             <dd class="text-body">{{ now.podName ?? '—' }}</dd>
-          </div>
-          <div>
-            <dt class="text-text-muted">Position</dt>
-            <dd class="text-body">{{ positionLabels[now.position] }}</dd>
           </div>
           @if (now.fixedPay !== null) {
             <div>

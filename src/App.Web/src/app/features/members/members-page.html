@@ -45,6 +45,11 @@
               class="h-11 text-body"
             />
           </div>
+          <app-designation-field
+            [control]="person.controls.designationId"
+            [designations]="screen.designations"
+            selectId="member-designation"
+          />
         </div>
 
         <app-roster-line-fields
@@ -141,7 +146,6 @@
                   >
                 }
               </div>
-              <span class="text-sm text-text-secondary">ASM: {{ pod.asmName ?? '—' }}</span>
               @for (warning of pod.warnings; track warning) {
                 <p
                   class="flex items-start gap-2 rounded-control bg-warning-bg px-3 py-2 text-sm text-warning"
@@ -224,7 +228,7 @@
                 </th>
                 <th scope="col" class="px-4 py-3 font-semibold">Name</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Pod</th>
-                <th scope="col" class="px-4 py-3 font-semibold">Position</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Designation</th>
                 @if (showPay()) {
                   <th scope="col" class="px-4 py-3 font-semibold">Pay</th>
                 }
@@ -260,7 +264,7 @@
                     {{ podText(member) }}
                   </td>
                   <td class="px-4 py-3 text-text-secondary">
-                    {{ member.position ? positionLabels[member.position] : '—' }}
+                    {{ member.designation ?? '—' }}
                   </td>
                   @if (showPay()) {
                     <td class="px-4 py-3 tabular-nums">
@@ -309,8 +313,8 @@
                 </span>
                 <span class="text-sm text-text-secondary"
                   >{{ podText(member) }}
-                  @if (member.position) {
-                    · {{ positionLabels[member.position] }}
+                  @if (member.designation) {
+                    · {{ member.designation }}
                   }
                   @if (member.fixedPay !== null) {
                     · <span class="tabular-nums">{{ money(member.fixedPay) }}</span>

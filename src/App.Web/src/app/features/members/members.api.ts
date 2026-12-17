@@ -28,8 +28,14 @@ export class MembersApi {
     return this.http.post<MemberDetail>('/api/members', member);
   }
 
-  update(memberId: string, name: string, email: string): Observable<MemberDetail> {
-    return this.http.put<MemberDetail>(`/api/members/${memberId}`, { name, email });
+  /** Replaces name, email and designation (REQ-SETUP-008: null means none). */
+  update(
+    memberId: string,
+    name: string,
+    email: string,
+    designationId: string | null,
+  ): Observable<MemberDetail> {
+    return this.http.put<MemberDetail>(`/api/members/${memberId}`, { name, email, designationId });
   }
 
   changeFrom(

@@ -240,8 +240,9 @@
                         [routerLink]="['/team-setup/members', member.id]"
                         >{{ member.name }}</a
                       >
-                      <span class="text-text-muted"> ({{ positionLabels[member.position] }})</span
-                      >{{ last ? '' : ', ' }}
+                      <span class="text-text-muted">{{
+                        member.designation ? ' (' + member.designation + ')' : ''
+                      }}</span>{{ last ? '' : ', ' }}
                     }
                   </span>
                 } @else {

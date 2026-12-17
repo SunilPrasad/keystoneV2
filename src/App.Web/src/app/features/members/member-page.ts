@@ -27,18 +27,18 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { problemMessage } from '../../core/problem';
 import { DayOfWeek, Option, monthLabel, upcomingMonths, weekDays } from '../../shared/calendar';
 import { PageHeader } from '../../shared/ui/page-header';
-import {
-  changeMeta,
-  changeText,
-  changeTitle,
-  longDate,
-  money,
-  positionLabels,
-} from './member-format';
+import { changeMeta, changeText, changeTitle, longDate, money } from './member-format';
 import { MembersApi } from './members.api';
-import { MemberDetail, MemberWeeklyOffChoice, RosterLine, TeamOption } from './members.models';
+import {
+  DesignationOption,
+  MemberDetail,
+  MemberWeeklyOffChoice,
+  RosterLine,
+  TeamOption,
+} from './members.models';
 import { Session } from '../../core/session';
 import { MemberRoles } from '../roles/member-roles';
+import { DesignationField } from './designation-field';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
 
 type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
@@ -62,6 +62,7 @@ type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
     HlmNativeSelectImports,
     PageHeader,
     RosterLineFields,
+    DesignationField,
     MemberRoles,
   ],
   providers: [
@@ -85,6 +86,7 @@ export class MemberPage implements OnInit {
 
   protected readonly member = signal<MemberDetail | null>(null);
   protected readonly teams = signal<TeamOption[]>([]);
+  protected readonly designations = signal<DesignationOption[]>([]);
   protected readonly loadError = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -92,12 +94,12 @@ export class MemberPage implements OnInit {
 
   protected readonly name = new FormControl('', { nonNullable: true });
   protected readonly email = new FormControl('', { nonNullable: true });
+  protected readonly designation = new FormControl('', { nonNullable: true });
   protected readonly fromMonth = new FormControl('', { nonNullable: true });
   protected readonly weeklyOffValue = new FormControl('', { nonNullable: true });
   protected readonly weeklyOffFrom = new FormControl('', { nonNullable: true });
   protected line = rosterLineForm();
 
-  protected readonly positionLabels = positionLabels;
   protected readonly money = money;
   protected readonly longDate = longDate;
   protected readonly monthLabel = monthLabel;
@@ -175,12 +177,12 @@ export class MemberPage implements OnInit {
     }));
   });
 
-  /** One line in Current details, for example "SE · Rentals · Pod A". */
+  /** One line in the history, for example "Rentals · Pod A". */
   protected placeText(line: RosterLine): string {
-    return `${this.positionLabels[line.position]} · ${line.teamName}${line.podName ? ' · ' + line.podName : ''}`;
+    return `${line.teamName}${line.podName ? ' · ' + line.podName : ''}`;
   }
 
-  /** The sentence above Save, for example "From January 2027, Rahul will be ASM in Pod A on ₹55,000. December 2026 stays as it is." */
+  /** The sentence above Save, for example "From January 2027, Rahul will be in Pod A on ₹55,000. December 2026 stays as it is." */
   protected changeSummary(): string {
     const member = this.member();
     const value = this.line.getRawValue();
@@ -188,10 +190,10 @@ export class MemberPage implements OnInit {
     if (!member || !month || !value.teamId) return '';
     const team = this.teams().find((option) => option.id === value.teamId);
     const pod = team?.pods.find((option) => option.id === value.podId);
-    const where = value.position === 'SeniorManager' || !pod ? team?.name : pod.name;
+    const where = pod ? pod.name : team ? `${team.name}, in no pod` : undefined;
     const pay = Number(value.fixedPay);
     const payText = value.fixedPay !== '' && Number.isFinite(pay) ? ` on ${money(pay)}` : '';
-    const sentence = `From ${monthLabel(month)}, ${member.name} will be ${positionLabels[value.position]} in ${where ?? 'the team'}${payText}.`;
+    const sentence = `From ${monthLabel(month)}, ${member.name} will be in ${where ?? 'the team'}${payText}.`;
     return month > member.currentMonth
       ? `${sentence} ${monthLabel(member.currentMonth)} stays as it is.`
       : sentence;
@@ -206,6 +208,7 @@ export class MemberPage implements OnInit {
       ]);
       this.member.set(member);
       this.teams.set(list.teams);
+      this.designations.set(list.designations);
     } catch (error) {
       this.loadError.set(problemMessage(error));
     }
@@ -222,13 +225,12 @@ export class MemberPage implements OnInit {
     if (mode === 'edit') {
       this.name.setValue(member.name);
       this.email.setValue(member.email);
+      this.designation.setValue(member.designationId ?? '');
     } else if (mode === 'change') {
       const current = this.current();
       this.fromMonth.setValue(member.currentMonth);
       this.line = rosterLineForm(
-        current
-          ? { ...current, fixedPay: current.fixedPay ?? undefined }
-          : { position: 'SalesExecutive' },
+        current ? { ...current, fixedPay: current.fixedPay ?? undefined } : undefined,
       );
     } else if (mode === 'weeklyOff') {
       this.weeklyOffValue.setValue(
@@ -259,7 +261,14 @@ export class MemberPage implements OnInit {
     if (!member) return Promise.resolve();
     switch (this.mode()) {
       case 'edit':
-        return this.run(this.api.update(member.id, this.name.value, this.email.value));
+        return this.run(
+          this.api.update(
+            member.id,
+            this.name.value,
+            this.email.value,
+            this.designation.value || null,
+          ),
+        );
       case 'change':
         return this.run(
           this.api.changeFrom(member.id, this.fromMonth.value, toLineRequest(this.line)),
