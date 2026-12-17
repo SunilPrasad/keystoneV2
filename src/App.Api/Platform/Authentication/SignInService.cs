@@ -24,11 +24,11 @@ public enum SignInOutcome
 public sealed record SignInResult(SignInOutcome Outcome, Guid? SessionId = null);
 
 /// <summary>
-/// The only code that reads or writes the sign-in directory (logins, login_sessions, invitation_links): REQ-PLAT-003,
-/// REQ-SETUP-005. Those tables have no company policy, so every query here is by one email, one session, one link or
+/// The only code that reads or writes the sign-in directory (logins, login_sessions, invitation_links,
+/// password_reset_links): REQ-PLAT-003, REQ-SETUP-005, REQ-SETUP-006. Password resets are in SignInService.PasswordReset. Those tables have no company policy, so every query here is by one email, one session, one link or
 /// the current company, never across companies.
 /// </summary>
-public sealed class SignInService(
+public sealed partial class SignInService(
     KeystoneDbContext database,
     RequestTenantContext tenantContext,
     IPasswordHasher<Login> passwordHasher,
@@ -197,7 +197,7 @@ public sealed class SignInService(
     /// </summary>
     public (string Token, string TokenHash) AddInvitationLink(Guid invitationId, Guid memberId, string email, DateTimeOffset expiresAt)
     {
-        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var token = NewToken();
         var tokenHash = HashToken(token);
         database.InvitationLinks.Add(new InvitationLink
         {
@@ -266,6 +266,10 @@ public sealed class SignInService(
 
     /// <summary>The shortest password accepted (REQ-PLAT-003 AC-8, REQ-SETUP-005 AC-4).</summary>
     public int MinimumPasswordLength => _options.MinimumPasswordLength;
+
+    /// <summary>A new secret for a link: 32 random bytes, URL-safe.</summary>
+    private static string NewToken() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     private static string HashToken(string token) =>
         Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));

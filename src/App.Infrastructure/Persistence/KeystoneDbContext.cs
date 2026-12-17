@@ -69,6 +69,9 @@ public sealed class KeystoneDbContext(
     /// <summary>Platform table (REQ-SETUP-005): not filtered by company. Use only through the sign-in service.</summary>
     public DbSet<InvitationLink> InvitationLinks => Set<InvitationLink>();
 
+    /// <summary>Platform table (REQ-SETUP-006): not filtered by company. Use only through the sign-in service.</summary>
+    public DbSet<PasswordResetLink> PasswordResetLinks => Set<PasswordResetLink>();
+
     // Read by the query filters on every query, so the current company is a parameter, not a constant.
     private Guid? CurrentTenantId => tenantContext.TenantId;
 

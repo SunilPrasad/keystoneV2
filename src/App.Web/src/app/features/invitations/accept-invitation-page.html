@@ -1,90 +1,50 @@
-<div
-  class="flex min-h-dvh items-start justify-center bg-surface px-6 pt-18 pb-8 md:items-center md:bg-bg md:pt-8"
->
-  <div
-    class="flex w-full max-w-sm flex-col gap-8 md:rounded-card md:border md:border-border md:bg-surface md:p-8"
-  >
-    <div class="flex items-center gap-2.5">
-      <div class="flex size-9 items-center justify-center rounded-lg bg-accent text-surface">
-        <ng-icon name="lucideBuilding2" size="20" aria-hidden="true" />
-      </div>
-      <span class="text-xl font-bold tracking-tight">Keystone</span>
+<app-auth-layout>
+  @if (loadError(); as message) {
+    <div class="flex flex-col gap-4">
+      <h1 class="text-3xl font-bold tracking-tight">Link not valid</h1>
+      <app-error-alert [message]="message" />
+      <a routerLink="/sign-in" class="text-sm font-semibold text-primary hover:underline"
+        >Go to sign in</a
+      >
+    </div>
+  } @else if (invitation(); as invitation) {
+    <div class="flex flex-col gap-2">
+      <h1 class="text-3xl font-bold tracking-tight">Join {{ invitation.companyName }}</h1>
+      <p class="text-body text-text-muted">
+        Hi {{ invitation.name }}, choose a password to sign in to Keystone.
+      </p>
     </div>
 
-    @if (loadError(); as message) {
-      <div class="flex flex-col gap-4">
-        <h1 class="text-3xl font-bold tracking-tight">Link not valid</h1>
-        <app-error-alert [message]="message" />
-        <a routerLink="/sign-in" class="text-sm font-semibold text-primary hover:underline"
-          >Go to sign in</a
-        >
+    <form class="flex flex-col gap-5" novalidate (submit)="$event.preventDefault(); join()">
+      <app-error-alert [message]="error()" />
+
+      <div class="flex flex-col gap-1.5">
+        <label hlmLabel for="invite-email" class="text-text-secondary">Email</label>
+        <input
+          hlmInput
+          id="invite-email"
+          type="email"
+          [value]="invitation.email"
+          autocomplete="username"
+          readonly
+          class="h-12 bg-surface-subtle text-body"
+        />
       </div>
-    } @else if (invitation(); as invitation) {
-      <div class="flex flex-col gap-2">
-        <h1 class="text-3xl font-bold tracking-tight">Join {{ invitation.companyName }}</h1>
-        <p class="text-body text-text-muted">
-          Hi {{ invitation.name }}, choose a password to sign in to Keystone.
-        </p>
-      </div>
 
-      <form class="flex flex-col gap-5" novalidate (submit)="$event.preventDefault(); join()">
-        <app-error-alert [message]="error()" />
+      <app-password-field
+        [control]="password"
+        inputId="invite-password"
+        [hint]="'At least ' + invitation.minimumPasswordLength + ' characters.'"
+      />
 
-        <div class="flex flex-col gap-1.5">
-          <label hlmLabel for="invite-email" class="text-text-secondary">Email</label>
-          <input
-            hlmInput
-            id="invite-email"
-            type="email"
-            [value]="invitation.email"
-            autocomplete="username"
-            readonly
-            class="h-12 bg-surface-subtle text-body"
-          />
-        </div>
-
-        <div class="flex flex-col gap-1.5">
-          <label hlmLabel for="invite-password" class="text-text-secondary">Password</label>
-          <div class="relative">
-            <input
-              hlmInput
-              id="invite-password"
-              [type]="showPassword() ? 'text' : 'password'"
-              [formControl]="password"
-              autocomplete="new-password"
-              class="h-12 pr-12 text-body"
-            />
-            <button
-              type="button"
-              hlmBtn
-              variant="ghost"
-              size="icon"
-              class="absolute top-1.5 right-1.5 text-text-muted"
-              [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-              [attr.aria-pressed]="showPassword()"
-              (click)="showPassword.set(!showPassword())"
-            >
-              <ng-icon
-                [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
-                size="18"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-          <p class="text-sm text-text-muted">
-            At least {{ invitation.minimumPasswordLength }} characters.
-          </p>
-        </div>
-
-        <button hlmBtn type="submit" class="h-12 w-full text-body" [disabled]="busy()">
-          @if (busy()) {
-            <ng-icon name="lucideLoaderCircle" class="animate-spin" size="18" aria-hidden="true" />
-          }
-          Join
-        </button>
-      </form>
-    } @else {
-      <p class="text-body text-text-muted">Opening your invitation…</p>
-    }
-  </div>
-</div>
+      <button hlmBtn type="submit" class="h-12 w-full text-body" [disabled]="busy()">
+        @if (busy()) {
+          <ng-icon name="lucideLoaderCircle" class="animate-spin" size="18" aria-hidden="true" />
+        }
+        Join
+      </button>
+    </form>
+  } @else {
+    <p class="text-body text-text-muted">Opening your invitation…</p>
+  }
+</app-auth-layout>

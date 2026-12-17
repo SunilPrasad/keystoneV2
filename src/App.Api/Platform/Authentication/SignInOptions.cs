@@ -16,4 +16,10 @@ public sealed class SignInOptions
 
     /// <summary>AC-8: the shortest password accepted.</summary>
     public int MinimumPasswordLength { get; set; } = 10;
+
+    /// <summary>REQ-SETUP-006 AC-3: how long a reset link works.</summary>
+    public TimeSpan PasswordResetLifetime { get; set; } = TimeSpan.FromHours(1);
+
+    /// <summary>REQ-SETUP-006 AC-6: reset requests per email in any hour; more send nothing.</summary>
+    public int MaxPasswordResetsPerHour { get; set; } = 3;
 }

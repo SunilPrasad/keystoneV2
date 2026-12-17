@@ -698,6 +698,39 @@ namespace App.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.PasswordResetLink", b =>
+                {
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ended_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("LoginId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("login_id");
+
+                    b.HasKey("TokenHash")
+                        .HasName("pk_password_reset_links");
+
+                    b.HasIndex("LoginId", "CreatedAt")
+                        .HasDatabaseName("ix_password_reset_links_login_id_created_at");
+
+                    b.ToTable("password_reset_links", (string)null);
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Permission", b =>
                 {
                     b.Property<string>("Code")
@@ -1688,6 +1721,16 @@ namespace App.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_member_weekly_off_members_tenant_id_member_id");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.PasswordResetLink", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Login", null)
+                        .WithMany()
+                        .HasForeignKey("LoginId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_password_reset_links_logins_login_id");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Pod", b =>

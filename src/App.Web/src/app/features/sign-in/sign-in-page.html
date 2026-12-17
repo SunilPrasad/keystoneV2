@@ -1,83 +1,49 @@
-<div
-  class="flex min-h-dvh items-start justify-center bg-surface px-6 pt-18 pb-8 md:items-center md:bg-bg md:pt-8"
->
-  <div
-    class="flex w-full max-w-sm flex-col gap-8 md:rounded-card md:border md:border-border md:bg-surface md:p-8"
-  >
-    <div class="flex items-center gap-2.5">
-      <div class="flex size-9 items-center justify-center rounded-lg bg-accent text-surface">
-        <ng-icon name="lucideBuilding2" size="20" aria-hidden="true" />
-      </div>
-      <span class="text-xl font-bold tracking-tight">Keystone</span>
-    </div>
-
-    <div class="flex flex-col gap-2">
-      <h1 class="text-3xl font-bold tracking-tight">Welcome back</h1>
-      <p class="text-body text-text-muted">Sign in with the email your admin invited.</p>
-    </div>
-
-    <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-5" novalidate>
-      @if (error(); as message) {
-        <div hlmAlert variant="destructive">
-          <ng-icon name="lucideCircleAlert" aria-hidden="true" />
-          <p hlmAlertDescription>{{ message }}</p>
-        </div>
-      }
-
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel for="email" class="text-text-secondary">Email</label>
-        <input
-          hlmInput
-          id="email"
-          type="email"
-          formControlName="email"
-          autocomplete="username"
-          class="h-12 text-body"
-        />
-      </div>
-
-      <div class="flex flex-col gap-1.5">
-        <label hlmLabel for="password" class="text-text-secondary">Password</label>
-        <div class="relative">
-          <input
-            hlmInput
-            id="password"
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            autocomplete="current-password"
-            class="h-12 pr-12 text-body"
-          />
-          <button
-            type="button"
-            hlmBtn
-            variant="ghost"
-            size="icon"
-            class="absolute top-1.5 right-1.5 text-text-muted"
-            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
-            [attr.aria-pressed]="showPassword()"
-            (click)="showPassword.set(!showPassword())"
-          >
-            <ng-icon
-              [name]="showPassword() ? 'lucideEyeOff' : 'lucideEye'"
-              size="18"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-      </div>
-
-      <button hlmBtn type="submit" class="h-12 w-full text-body" [disabled]="busy()">
-        @if (busy()) {
-          <ng-icon name="lucideLoaderCircle" class="animate-spin" size="18" aria-hidden="true" />
-        }
-        Sign in
-      </button>
-    </form>
-
-    <p
-      class="rounded-control border border-border bg-surface-subtle px-4 py-3.5 text-sm text-text-muted"
-    >
-      No account yet? Keystone is invite-only. Ask your company admin to send you an invitation.
-    </p>
+<app-auth-layout>
+  <div class="flex flex-col gap-2">
+    <h1 class="text-3xl font-bold tracking-tight">Welcome back</h1>
+    <p class="text-body text-text-muted">Sign in with the email your admin invited.</p>
   </div>
-</div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-5" novalidate>
+    <app-error-alert [message]="error()" />
+
+    <div class="flex flex-col gap-1.5">
+      <label hlmLabel for="email" class="text-text-secondary">Email</label>
+      <input
+        hlmInput
+        id="email"
+        type="email"
+        formControlName="email"
+        autocomplete="username"
+        class="h-12 text-body"
+      />
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <app-password-field
+        [control]="form.controls.password"
+        inputId="password"
+        autocomplete="current-password"
+      />
+      <!-- REQ-SETUP-006 -->
+      <a
+        routerLink="/forgot-password"
+        class="inline-flex min-h-11 items-center self-end text-sm font-semibold text-primary hover:underline"
+        >Forgot password?</a
+      >
+    </div>
+
+    <button hlmBtn type="submit" class="h-12 w-full text-body" [disabled]="busy()">
+      @if (busy()) {
+        <ng-icon name="lucideLoaderCircle" class="animate-spin" size="18" aria-hidden="true" />
+      }
+      Sign in
+    </button>
+  </form>
+
+  <p
+    class="rounded-control border border-border bg-surface-subtle px-4 py-3.5 text-sm text-text-muted"
+  >
+    No account yet? Keystone is invite-only. Ask your company admin to send you an invitation.
+  </p>
+</app-auth-layout>

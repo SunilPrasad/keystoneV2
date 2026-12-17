@@ -6,6 +6,7 @@ using App.Api.Features.Designations;
 using App.Api.Features.Home;
 using App.Api.Features.Invitations;
 using App.Api.Features.Members;
+using App.Api.Features.PasswordReset;
 using App.Api.Features.Plan;
 using App.Api.Features.Roles;
 using App.Api.Features.SignIn;
@@ -64,6 +65,7 @@ app.MapHomeEndpoints();
 app.MapRoleEndpoints();
 app.MapDesignationEndpoints();
 app.MapInvitationEndpoints();
+app.MapPasswordResetEndpoints();
 
 app.Run();
 

@@ -10,6 +10,20 @@ export const routes: Routes = [
     title: 'Sign in · Keystone',
   },
   {
+    // REQ-SETUP-006: forgot password, before anyone is signed in.
+    path: 'forgot-password',
+    loadComponent: () =>
+      import('./features/password-reset/forgot-password-page').then((m) => m.ForgotPasswordPage),
+    title: 'Forgot password · Keystone',
+  },
+  {
+    // REQ-SETUP-006: opened from the reset email.
+    path: 'reset-password/:token',
+    loadComponent: () =>
+      import('./features/password-reset/reset-password-page').then((m) => m.ResetPasswordPage),
+    title: 'Reset password · Keystone',
+  },
+  {
     // REQ-SETUP-005: opened from the invitation email, before anyone is signed in.
     path: 'invitation/:token',
     loadComponent: () =>
