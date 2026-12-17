@@ -12,7 +12,6 @@ namespace App.Api.Platform.Targets;
 public sealed record PodMonthTarget(
     Guid PodId,
     string PodName,
-    string? AsmName,
     decimal PodPay,
     decimal Computed,
     decimal? Override,
@@ -58,16 +57,7 @@ public sealed class TeamTargets(KeystoneDbContext database)
         var lines = await database.Roster.AsNoTracking()
             .Where(line => line.TeamId == teamId && line.PodId != null
                 && line.FromMonth <= lastDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
-            .Join(database.Members, line => line.MemberId, member => member.Id, (line, member) => new
-            {
-                line.PodId,
-                line.Position,
-                line.FixedPay,
-                line.InPodPay,
-                line.FromMonth,
-                line.UntilMonth,
-                member.Name,
-            })
+            .Select(line => new { line.PodId, line.FixedPay, line.InPodPay, line.FromMonth, line.UntilMonth })
             .ToListAsync(cancellationToken);
         var overrides = await database.TargetOverrides.AsNoTracking()
             .Where(row => row.TeamId == teamId && row.Month >= firstDay && row.Month <= lastDay)
@@ -84,14 +74,13 @@ public sealed class TeamTargets(KeystoneDbContext database)
             var podTargets = pods.Select(pod =>
             {
                 var podLines = monthLines.Where(line => line.PodId == pod.Id).ToList();
-                var podPay = PodPay.For(podLines.Select(line => new PodPayLine(line.Position, line.FixedPay, line.InPodPay)));
+                var podPay = PodPay.For(podLines.Select(line => new PodPayLine(line.FixedPay, line.InPodPay)));
                 var computed = PodTarget.Computed(podPay, settings);
                 var podOverride = overrides.SingleOrDefault(row => row.PodId == pod.Id && row.Month == day)?.Amount;
                 var used = PodTarget.Used(computed, podOverride);
                 return new PodMonthTarget(
                     pod.Id,
                     pod.Name,
-                    podLines.FirstOrDefault(line => line.Position == Position.Manager)?.Name,
                     podPay,
                     computed,
                     podOverride,

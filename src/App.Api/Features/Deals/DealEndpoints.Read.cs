@@ -116,7 +116,7 @@ public static partial class DealEndpoints
 
     /// <summary>
     /// Whose deal can be anyone in a pod this month with "Close deals" from one of their roles, whom the viewer may log
-    /// for (REQ-SETUP-004 AC-10); coordinators are the team's Sales Coordinators.
+    /// for (REQ-SETUP-004 AC-10); anyone in the team can coordinate (REQ-SETUP-008 AC-6).
     /// </summary>
     private static async Task<DealFormOptions> FormAsync(
         DealRequestContext context,
@@ -135,8 +135,10 @@ public static partial class DealEndpoints
             {
                 line.MemberId,
                 line.PodId,
-                line.Position,
                 member.Name,
+                Designation = context.Database.Designations.Where(designation => designation.Id == member.DesignationId)
+                    .Select(designation => designation.Name)
+                    .FirstOrDefault(),
             })
             .OrderBy(line => line.Name)
             .ToListAsync(cancellationToken);
@@ -145,11 +147,12 @@ public static partial class DealEndpoints
         var closers = lines
             .Where(line => line.PodId is { } pod && loggablePodIds.Contains(pod) && canClose.Contains(line.MemberId)
                 && access.CanLogFor(line.MemberId, teamId, pod))
-            .Select(line => new DealPersonOption(line.MemberId, line.Name, podNames[line.PodId!.Value]))
+            .Select(line => new DealPersonOption(line.MemberId, line.Name, podNames[line.PodId!.Value], line.Designation))
             .ToList();
+        // REQ-SETUP-008 AC-6: anyone in the closer's team can coordinate; the designation tells them apart.
         var coordinators = lines
-            .Where(line => line.Position == Position.SalesCoordinator)
-            .Select(line => new DealPersonOption(line.MemberId, line.Name, line.PodId is { } pod && podNames.TryGetValue(pod, out var name) ? name : null))
+            .Select(line => new DealPersonOption(
+                line.MemberId, line.Name, line.PodId is { } pod && podNames.TryGetValue(pod, out var name) ? name : null, line.Designation))
             .ToList();
         return new DealFormOptions(firstDay.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Types, closers, coordinators);
     }

@@ -33,11 +33,11 @@ internal sealed record RentalsTeam(
 
         var people = new Dictionary<string, Guid>
         {
-            ["Rahul"] = await AddAsync(admin, "Rahul", Line(team.Id, podA, Position.Manager, 45_000m)),
-            ["Priya"] = await AddAsync(admin, "Priya", Line(team.Id, podA, Position.SalesExecutive, 25_000m)),
-            ["Sana"] = await AddAsync(admin, "Sana", Line(team.Id, podA, Position.SalesCoordinator, 18_000m)),
-            ["Vikram"] = await AddAsync(admin, "Vikram", Line(team.Id, podB, Position.SalesExecutive, 30_000m)),
-            ["Meera"] = await AddAsync(admin, "Meera", Line(team.Id, null, Position.SeniorManager, 90_000m)),
+            ["Rahul"] = await AddAsync(admin, "Rahul", Line(team.Id, podA, 45_000m, inPodPay: true)),
+            ["Priya"] = await AddAsync(admin, "Priya", Line(team.Id, podA, 25_000m, inPodPay: true)),
+            ["Sana"] = await AddAsync(admin, "Sana", Line(team.Id, podA, 18_000m)),
+            ["Vikram"] = await AddAsync(admin, "Vikram", Line(team.Id, podB, 30_000m, inPodPay: true)),
+            ["Meera"] = await AddAsync(admin, "Meera", Line(team.Id, null, 90_000m)),
         };
         foreach (var closer in new[] { "Rahul", "Priya", "Vikram" })
         {
@@ -49,14 +49,13 @@ internal sealed record RentalsTeam(
 
     public void Dispose() => Admin.Dispose();
 
-    /// <summary>A roster line, with Pod Pay ticked as the position's default.</summary>
-    public static object Line(Guid teamId, Guid? podId, Position position, decimal pay) => new
+    /// <summary>A roster line; "In Pod Pay" starts off, as on the screen.</summary>
+    public static object Line(Guid teamId, Guid? podId, decimal pay, bool inPodPay = false) => new
     {
         teamId,
         podId,
-        position,
         fixedPay = pay,
-        inPodPay = PositionRules.InPodPayByDefault(position),
+        inPodPay,
     };
 
     public static async Task<Guid> AddAsync(ApiClient admin, string name, object line)

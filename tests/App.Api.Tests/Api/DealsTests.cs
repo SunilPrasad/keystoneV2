@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 
 using App.Api.Features.Deals;
+using App.Api.Features.Designations;
+using App.Api.Features.Members;
 using App.Api.Platform.Settings;
 using App.Api.Tests.Database;
 using App.Domain.Deals;
@@ -99,14 +101,32 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
         await ShouldBeRefusedAsync(seniorManager, "Choose whose deal this is");
         await ShouldBeRefusedAsync(nobody, "Choose whose deal this is");
         form.Closers.Select(person => person.Name).Should().Equal("Priya", "Rahul", "Vikram");
-        form.Coordinators.Select(person => person.Name).Should().Equal("Sana");
+        form.Coordinators.Select(person => person.Name).Should().Equal(
+            ["Meera", "Priya", "Rahul", "Sana", "Vikram"], "REQ-SETUP-008 AC-6: anyone in the closer's team can coordinate");
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-008 AC-5"), Trait("AC", "REQ-SETUP-008 AC-6")]
+    public async Task The_pick_lists_show_each_persons_designation_and_anyone_in_the_team_can_coordinate()
+    {
+        using var setup = await SetUpAsync();
+        var created = await setup.Admin.PostAsync("/api/designations", new { name = "Sales Coordinator" });
+        var designation = (await created.Content.ReadFromJsonAsync<DesignationsResponse>(ApiClient.Json))!.Designations.Single();
+        var sana = (await (await setup.Admin.GetAsync($"/api/members/{setup.People["Sana"]}")).Content.ReadFromJsonAsync<MemberDetail>(ApiClient.Json))!;
+        await setup.Admin.PutAsync($"/api/members/{sana.Id}", new { sana.Name, sana.Email, designationId = designation.Id });
+
+        var form = (await GetAsync(setup.Admin, setup)).Form!;
+        var screen = await LogAsync(setup.Admin, Deal(setup.People["Priya"], coordinator: setup.People["Meera"]));
+
+        form.Coordinators.Single(person => person.Name == "Sana").Designation.Should().Be("Sales Coordinator");
+        form.Closers.Single(person => person.Name == "Priya").Designation.Should().BeNull();
+        screen.Deals.Single().CoordinatorName.Should().Be("Meera");
     }
 
     [Fact, Trait("AC", "REQ-DEAL-001 AC-2"), Trait("AC", "REQ-SETUP-004 AC-10")]
     public async Task A_sales_coordinator_given_close_deals_can_be_whose_deal()
     {
         using var setup = await SetUpAsync();
-        var closingCoordinator = await RentalsTeam.AddAsync(setup.Admin, "Asha", RentalsTeam.Line(setup.TeamId, setup.PodB, Position.SalesCoordinator, 18_000m));
+        var closingCoordinator = await RentalsTeam.AddAsync(setup.Admin, "Asha", RentalsTeam.Line(setup.TeamId, setup.PodB, 18_000m));
         await setup.Company.GiveRoleAsync(database, closingCoordinator, TestRoles.Closer);
 
         var screen = await LogAsync(setup.Admin, Deal(closingCoordinator, coordinator: setup.People["Sana"]));
@@ -262,7 +282,7 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
         await LogAsync(setup.Admin, Deal(setup.People["Vikram"], DealType.DirectPortfolio, 20_000m));
-        using var coordinator = await setup.SignedInMemberAsync(database, _api, "SC", RentalsTeam.Line(setup.TeamId, setup.PodA, Position.SalesCoordinator, 18_000m));
+        using var coordinator = await setup.SignedInMemberAsync(database, _api, "SC", RentalsTeam.Line(setup.TeamId, setup.PodA, 18_000m));
 
         var screen = await LogAsync(coordinator, Deal(setup.People["Priya"]));
         var otherPod = await coordinator.PostAsync("/api/deals", Deal(setup.People["Vikram"]));
@@ -296,7 +316,7 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
     {
         using var setup = await SetUpAsync();
         using var salesperson = await setup.SignedInMemberAsync(
-            database, _api, TestRoles.Salesperson, RentalsTeam.Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 20_000m));
+            database, _api, TestRoles.Salesperson, RentalsTeam.Line(setup.TeamId, setup.PodA, 20_000m, inPodPay: true));
         await LogAsync(setup.Admin, Deal(setup.People["Priya"]));
 
         var screen = await GetAsync(salesperson, setup);

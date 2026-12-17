@@ -24,64 +24,49 @@ public static partial class MemberEndpoints
         return MemberRules.NormaliseEmail(email) is null ? ProblemResponses.Validation("email", EmailMessage) : null;
     }
 
-    /// <summary>Checks a roster line before it is written: team, pod, pay and one ASM per pod (AC-6).</summary>
-    private static async Task<IResult?> LineProblemAsync(
-        KeystoneDbContext database, Guid memberId, RosterLineRequest line, MonthKey from, MonthKey? until, CancellationToken cancellationToken)
+    /// <summary>
+    /// Checks a roster line before it is written: the team, the pod if there is one, and the pay. REQ-SETUP-008 AC-6:
+    /// the pod is optional for everyone and a pod can have any mix of people.
+    /// </summary>
+    private static async Task<IResult?> LineProblemAsync(KeystoneDbContext database, RosterLineRequest line, CancellationToken cancellationToken)
     {
         if (!await database.Teams.AnyAsync(team => team.Id == line.TeamId, cancellationToken))
         {
             return ProblemResponses.Validation("teamId", TeamMessage);
         }
 
-        if (PositionRules.RequiresPod(line.Position))
+        if (line.PodId is { } podId && !await database.Pods.AnyAsync(pod => pod.Id == podId && pod.TeamId == line.TeamId, cancellationToken))
         {
-            if (line.PodId is not { } podId)
-            {
-                return ProblemResponses.Validation("podId", PodNeededMessage);
-            }
-
-            if (!await database.Pods.AnyAsync(pod => pod.Id == podId && pod.TeamId == line.TeamId, cancellationToken))
-            {
-                return ProblemResponses.Validation("podId", PodNotInTeamMessage);
-            }
+            return ProblemResponses.Validation("podId", PodNotInTeamMessage);
         }
 
-        if (!PodPay.IsValidFixedPay(line.FixedPay))
-        {
-            return ProblemResponses.Validation("fixedPay", PayMessage);
-        }
-
-        if (line.Position == Position.Manager && line.PodId is { } asmPod)
-        {
-            var fromDay = from.FirstDay;
-            DateOnly? untilDay = until?.FirstDay;
-            var clash = await database.Roster.AsNoTracking()
-                .Where(other => other.PodId == asmPod && other.Position == Position.Manager && other.MemberId != memberId
-                    && (untilDay == null || other.FromMonth <= untilDay)
-                    && (other.UntilMonth == null || other.UntilMonth >= fromDay))
-                .OrderBy(other => other.FromMonth)
-                .Join(database.Members, other => other.MemberId, row => row.Id, (other, row) => new { other.FromMonth, row.Name })
-                .FirstOrDefaultAsync(cancellationToken);
-            if (clash is not null)
-            {
-                var podName = await database.Pods.Where(pod => pod.Id == asmPod).Select(pod => pod.Name).SingleAsync(cancellationToken);
-                var month = MonthKey.FromFirstDay(clash.FromMonth) > from ? MonthKey.FromFirstDay(clash.FromMonth) : from;
-                return ProblemResponses.Conflict(AsmTakenMessage(podName, clash.Name, month));
-            }
-        }
-
-        return null;
+        return PodPay.IsValidFixedPay(line.FixedPay) ? null : ProblemResponses.Validation("fixedPay", PayMessage);
     }
 
+    /// <summary>REQ-SETUP-008 AC-3: empty, or a designation from the company's list. Gives its name for the audit log.</summary>
+    private static async Task<(string? Name, IResult? Problem)> DesignationAsync(
+        KeystoneDbContext database, Guid? designationId, CancellationToken cancellationToken)
+    {
+        if (designationId is not { } id)
+        {
+            return (null, null);
+        }
+
+        var name = await database.Designations.Where(designation => designation.Id == id)
+            .Select(designation => designation.Name)
+            .SingleOrDefaultAsync(cancellationToken);
+        return name is null ? (null, ProblemResponses.Validation("designationId", DesignationMessage)) : (name, null);
+    }
+
+    /// <summary>REQ-SETUP-008 AC-6: only someone in a pod can count toward Pod Pay.</summary>
     private static RosterLine NewLine(Guid memberId, RosterLineRequest line, MonthKey from, MonthKey? until) => new()
     {
         Id = Guid.NewGuid(),
         MemberId = memberId,
         TeamId = line.TeamId,
-        PodId = PositionRules.RequiresPod(line.Position) ? line.PodId : null,
-        Position = line.Position,
+        PodId = line.PodId,
         FixedPay = line.FixedPay,
-        InPodPay = line.InPodPay,
+        InPodPay = line.PodId is not null && line.InPodPay,
         FromMonth = from.FirstDay,
         UntilMonth = until?.FirstDay,
     };
@@ -106,7 +91,6 @@ public static partial class MemberEndpoints
         UntilMonth = Until(line)?.ToString(),
         line.TeamId,
         line.PodId,
-        Position = line.Position.ToString(),
         line.FixedPay,
         line.InPodPay,
     };
@@ -149,7 +133,7 @@ public static partial class MemberEndpoints
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ExclusionViolation })
         {
-            // Two saves at once slipped past the checks; the database keeps lines apart and one ASM per pod.
+            // Two saves at once slipped past the checks; the database keeps a member's lines apart.
             return ProblemResponses.Conflict("Someone else just changed this roster. Reload and try again.");
         }
 

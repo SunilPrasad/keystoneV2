@@ -12,9 +12,10 @@ public static class CompanyOwnedTables
         ["pods"] = "insert into pods (tenant_id, id, team_id, name) values (@tenant, gen_random_uuid(), @team, 'Pod Z')",
         ["members"] = "insert into members (tenant_id, id, name, email, joined_date) values (@tenant, gen_random_uuid(), 'Priya', gen_random_uuid() || '@example.com', date '2026-06-01')",
         ["roster"] = """
-            insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
-              values (@tenant, gen_random_uuid(), @member, @team, @pod, 'SalesExecutive', 1, date '2030-01-01')
+            insert into roster (tenant_id, id, member_id, team_id, pod_id, fixed_pay, from_month)
+              values (@tenant, gen_random_uuid(), @member, @team, @pod, 1, date '2030-01-01')
             """,
+        ["designations"] = "insert into designations (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'Sales Executive')",
         ["roles"] = "insert into roles (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'Managers')",
         ["role_permissions"] = """
             insert into role_permissions (tenant_id, role_id, permission_code, scope)

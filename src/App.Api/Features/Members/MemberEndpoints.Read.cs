@@ -19,11 +19,13 @@ public static partial class MemberEndpoints
 
         var members = await database.Members.AsNoTracking()
             .OrderBy(row => row.Name)
-            .Select(row => new { row.Id, row.Name, row.Email, row.JoinedDate, row.LeftDate })
+            .Select(row => new { row.Id, row.Name, row.Email, row.JoinedDate, row.LeftDate, row.DesignationId })
             .ToListAsync(cancellationToken);
+        var designations = await DesignationOptionsAsync(database, cancellationToken);
+        var designationNames = designations.ToDictionary(designation => designation.Id, designation => designation.Name);
         var lines = await database.Roster.AsNoTracking()
             .Where(line => line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
-            .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.Position, line.FixedPay, line.InPodPay })
+            .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.FixedPay, line.InPodPay })
             .ToListAsync(cancellationToken);
 
         // Weekly off this month: the member's own change, else their team's, else the company's (three queries in all).
@@ -61,11 +63,12 @@ public static partial class MemberEndpoints
                 member.Email,
                 member.JoinedDate,
                 member.LeftDate,
+                member.DesignationId,
+                member.DesignationId is { } designationId ? designationNames.GetValueOrDefault(designationId) : null,
                 line?.TeamId,
                 line is null ? null : teamNames.GetValueOrDefault(line.TeamId),
                 line?.PodId,
                 line?.PodId is { } podId ? podNames.GetValueOrDefault(podId) : null,
-                line?.Position,
                 line is not null && access.CanViewPay(placement) ? line.FixedPay : null,
                 line?.InPodPay,
                 MemberWeeklyOffSchedule.DayFor(
@@ -80,18 +83,12 @@ public static partial class MemberEndpoints
         foreach (var pod in pods.Where(pod => teamNames.ContainsKey(pod.TeamId) && access.CanViewPod(pod.TeamId, pod.Id)))
         {
             var podLines = lines.Where(line => line.PodId == pod.Id).ToList();
-            var asm = podLines.FirstOrDefault(line => line.Position == Position.Manager);
             var showPay = access.CanViewPodPay(pod.TeamId, pod.Id);
             var warnings = new List<string>();
-            if (asm is null)
-            {
-                warnings.Add(NoAsmWarning(pod.Name, month));
-            }
-
             if (showPay)
             {
                 warnings.AddRange(podLines
-                    .Where(line => PodPay.AddsNothing(new PodPayLine(line.Position, line.FixedPay, line.InPodPay)))
+                    .Where(line => PodPay.AddsNothing(new PodPayLine(line.FixedPay, line.InPodPay)))
                     .Select(line => AddsNothingWarning(memberNames.GetValueOrDefault(line.MemberId, "Someone"))));
             }
 
@@ -100,8 +97,7 @@ public static partial class MemberEndpoints
                 teamNames[pod.TeamId],
                 pod.Id,
                 pod.Name,
-                asm is null ? null : memberNames.GetValueOrDefault(asm.MemberId),
-                showPay ? PodPay.For(podLines.Select(line => new PodPayLine(line.Position, line.FixedPay, line.InPodPay))) : null,
+                showPay ? PodPay.For(podLines.Select(line => new PodPayLine(line.FixedPay, line.InPodPay))) : null,
                 warnings));
         }
 
@@ -113,7 +109,7 @@ public static partial class MemberEndpoints
                 pods.Where(pod => pod.TeamId == team.Id && access.CanPlace(team.Id, pod.Id)).Select(pod => new PodOption(pod.Id, pod.Name)).ToList()))
             .ToList();
 
-        return Results.Ok(new MembersResponse(month.ToString(), access.HasManage, rows, summaries, options));
+        return Results.Ok(new MembersResponse(month.ToString(), access.HasManage, rows, summaries, options, designations));
     }
 
     private static async Task<IResult> GetAsync(Guid memberId, MemberRequest context, CancellationToken cancellationToken)
@@ -151,9 +147,13 @@ public static partial class MemberEndpoints
         var teamDay = await TeamDayAsync(database, placement.TeamId, month, cancellationToken);
         var current = MemberWeeklyOffSchedule.ChangeFor(month, weeklyOff);
 
+        var designation = member.DesignationId is { } designationId
+            ? await database.Designations.AsNoTracking().Where(row => row.Id == designationId).Select(row => row.Name).SingleOrDefaultAsync(cancellationToken)
+            : null;
+
         var warnings = new List<string>();
         var now = history.FirstOrDefault(line => new RosterPeriod(line.Id, MonthKey.FromFirstDay(line.FromMonth), Until(line)).Covers(month));
-        if (canViewPay && now is not null && PodPay.AddsNothing(new PodPayLine(now.Position, now.FixedPay, now.InPodPay)))
+        if (canViewPay && now is not null && PodPay.AddsNothing(new PodPayLine(now.FixedPay, now.InPodPay)))
         {
             warnings.Add(AddsNothingWarning(member.Name));
         }
@@ -164,6 +164,8 @@ public static partial class MemberEndpoints
             member.Email,
             member.JoinedDate,
             member.LeftDate,
+            member.DesignationId,
+            designation,
             month.ToString(),
             member.Id == access.Viewer.MemberId,
             access.CanManage(placement),
@@ -180,12 +182,18 @@ public static partial class MemberEndpoints
                 teamNames.GetValueOrDefault(line.TeamId, ""),
                 line.PodId,
                 line.PodId is { } podId ? podNames.GetValueOrDefault(podId) : null,
-                line.Position,
                 canViewPay ? line.FixedPay : null,
                 line.InPodPay)).ToList(),
             changes,
             warnings);
     }
+
+    /// <summary>REQ-SETUP-008: the company's designations, for the picker and for names beside people.</summary>
+    private static Task<List<DesignationOption>> DesignationOptionsAsync(KeystoneDbContext database, CancellationToken cancellationToken) =>
+        database.Designations.AsNoTracking()
+            .OrderBy(designation => designation.Name)
+            .Select(designation => new DesignationOption(designation.Id, designation.Name))
+            .ToListAsync(cancellationToken);
 
     /// <summary>REQ-SETUP-003b: the member's change history, from the audit log, with who made each change.</summary>
     private static async Task<IReadOnlyList<MemberChange>> ChangesAsync(

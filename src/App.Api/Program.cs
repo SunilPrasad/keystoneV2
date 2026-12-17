@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 
 using App.Api.Features.Company;
 using App.Api.Features.Deals;
+using App.Api.Features.Designations;
 using App.Api.Features.Home;
 using App.Api.Features.Members;
 using App.Api.Features.Plan;
@@ -58,6 +59,7 @@ app.MapTargetEndpoints();
 app.MapDealEndpoints();
 app.MapHomeEndpoints();
 app.MapRoleEndpoints();
+app.MapDesignationEndpoints();
 
 app.Run();
 

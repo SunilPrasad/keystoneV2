@@ -11,12 +11,13 @@ Every later feature needs to know which company a row belongs to, how the compan
 ```
 Company (tenant)
  └── Team (type: Rentals, ISD, P2, Service) ── one or more Pods
-       ├── Senior Manager (optional, over all pods; no pod)
+       ├── People in the team but in no pod
        └── Pod
-             ├── Manager (exactly 1)          ┐ Pod Pay = their fixed pay
-             ├── Sales Executives (1 or more) ┘
-             └── Sales Coordinators (1 or more, not in Pod Pay)
+             └── People in the pod: any mix; Pod Pay = the fixed pay of those with "In Pod Pay" ticked
 ```
+
+REQ-SETUP-008 replaced the fixed positions (Senior Manager, Manager, Sales Executive, Sales Coordinator) with
+company-defined designations, which are labels only. AC-2.2 and the position part of AC-2.3 no longer apply.
 
 ## Tables
 
@@ -43,8 +44,8 @@ Logins are a separate platform table since REQ-PLAT-003 (one email is one login 
 | AC-1.3 | Every company-owned table has `tenant_id`, row level security enabled and forced, and exactly one policy, named `tenant_isolation`. |
 | AC-1.4 | A row cannot point at another company's row (every foreign key includes `tenant_id`). |
 | AC-2.1 | A member cannot have two roster lines in force in the same month. Example: lines Apr-2026 to Oct-2026 and Nov-2026 onwards are accepted; a further line from Oct-2026 is refused. |
-| AC-2.2 | A pod cannot have two Managers in the same month. |
-| AC-2.3 | A Senior Manager roster line has no pod; every other position has a pod, and that pod belongs to the line's team. |
+| AC-2.2 | ~~A pod cannot have two Managers in the same month.~~ Removed by REQ-SETUP-008. |
+| AC-2.3 | A roster line's pod, when it has one, belongs to the line's team. (The pod is optional for everyone since REQ-SETUP-008.) |
 | AC-2.4 | Roster lines start on the 1st of a month; an end month, when given, is the 1st of a month and not before the start. |
 | AC-2.5 | Fixed pay is stored to the paisa (`numeric(14,2)`) and cannot be negative. |
 | AC-3.1 | Team names are unique within a company, pod names within a team, security group names within a company. Deleted rows do not block a name. |

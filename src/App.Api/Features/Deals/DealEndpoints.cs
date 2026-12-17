@@ -21,7 +21,7 @@ public static partial class DealEndpoints
     public const string GrossMessage = "Enter the gross brokerage: ₹0 or more, to the paisa. A Service deal has no brokerage.";
     public const string ShareMessage = "Enter the share as 0 to 100%, to two decimals.";
     public const string ClosedByMessage = "Choose whose deal this is: someone in a pod this month who can close deals.";
-    public const string CoordinatorMessage = "Choose a Sales Coordinator in the same team, or leave it empty.";
+    public const string CoordinatorMessage = "Choose someone in the closer's team, or leave it empty.";
     public const string ScopeMessage = "You can only log deals for your own part of the company.";
     public const string LogDeniedMessage = "You don't have permission to log deals.";
     public const string ChangeDeniedMessage = "You don't have permission to change deals.";

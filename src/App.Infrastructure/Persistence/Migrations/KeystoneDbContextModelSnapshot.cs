@@ -295,6 +295,54 @@ namespace App.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Designation", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_designations");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_designations_tenant_id_created_by");
+
+                    b.HasIndex("TenantId", "DeletedBy")
+                        .HasDatabaseName("ix_designations_tenant_id_deleted_by");
+
+                    b.ToTable("designations", (string)null);
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Invitation", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -492,6 +540,10 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("deleted_by");
 
+                    b.Property<Guid?>("DesignationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("designation_id");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(320)
@@ -524,6 +576,9 @@ namespace App.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "DeletedBy")
                         .HasDatabaseName("ix_members_tenant_id_deleted_by");
+
+                    b.HasIndex("TenantId", "DesignationId")
+                        .HasDatabaseName("ix_members_tenant_id_designation_id");
 
                     b.ToTable("members", null, t =>
                         {
@@ -773,6 +828,16 @@ namespace App.Infrastructure.Persistence.Migrations
                             IsSensitive = true,
                             Name = "Manage roles",
                             SortOrder = 90
+                        },
+                        new
+                        {
+                            Code = "designations.manage",
+                            Area = "Company",
+                            IsAdminOnly = true,
+                            IsCompanyOnly = true,
+                            IsSensitive = false,
+                            Name = "Manage designations",
+                            SortOrder = 91
                         });
                 });
 
@@ -1028,12 +1093,6 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("pod_id");
 
-                    b.Property<string>("Position")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("position");
-
                     b.Property<Guid>("TeamId")
                         .HasColumnType("uuid")
                         .HasColumnName("team_id");
@@ -1066,9 +1125,7 @@ namespace App.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_roster_from_month", "extract(day from from_month) = 1");
 
-                            t.HasCheckConstraint("ck_roster_pod_by_position", "(position = 'SeniorManager') = (pod_id is null)");
-
-                            t.HasCheckConstraint("ck_roster_position", "position in ('SeniorManager', 'Manager', 'SalesExecutive', 'SalesCoordinator')");
+                            t.HasCheckConstraint("ck_roster_in_pod_pay_needs_pod", "not in_pod_pay or pod_id is not null");
 
                             t.HasCheckConstraint("ck_roster_until_month", "until_month is null or (extract(day from until_month) = 1 and until_month >= from_month)");
                         });
@@ -1437,6 +1494,28 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_deals_pods_tenant_id_team_id_pod_id");
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Designation", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_designations_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_designations_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DeletedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_designations_members_tenant_id_deleted_by");
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Invitation", b =>
                 {
                     b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
@@ -1507,6 +1586,12 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "DeletedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_members_members_tenant_id_deleted_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Designation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DesignationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_members_designations_tenant_id_designation_id");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.MemberWeeklyOff", b =>

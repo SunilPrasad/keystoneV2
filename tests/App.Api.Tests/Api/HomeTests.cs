@@ -207,8 +207,8 @@ public sealed class HomeTests(DatabaseFixture database) : IDisposable
     public async Task A_senior_manager_sees_their_team_with_pod_pay_and_an_asm_sees_no_team()
     {
         using var setup = await RentalsTeam.SetUpAsync(database, _api);
-        using var senior = await setup.SignedInMemberAsync(database, _api, "Senior Manager", RentalsTeam.Line(setup.TeamId, null, Position.SeniorManager, 1_00_000m));
-        using var asm = await setup.SignedInMemberAsync(database, _api, "ASM", RentalsTeam.Line(setup.TeamId, setup.PodB, Position.Manager, 40_000m));
+        using var senior = await setup.SignedInMemberAsync(database, _api, "Senior Manager", RentalsTeam.Line(setup.TeamId, null, 1_00_000m));
+        using var asm = await setup.SignedInMemberAsync(database, _api, "ASM", RentalsTeam.Line(setup.TeamId, setup.PodB, 40_000m, inPodPay: true));
 
         var seniorHome = await HomeAsync(senior);
         var asmHome = await HomeAsync(asm);

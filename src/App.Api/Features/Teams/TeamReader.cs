@@ -27,16 +27,23 @@ internal static class TeamReader
         var firstDay = currentMonth.FirstDay;
         var membersByPod = (await database.Roster.AsNoTracking()
                 .Where(line => line.PodId != null && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
-                .Join(database.Members, line => line.MemberId, member => member.Id, (line, member) => new { line.PodId, member.Id, member.Name, line.Position })
+                .Join(database.Members, line => line.MemberId, member => member.Id, (line, member) => new
+                {
+                    line.PodId,
+                    member.Id,
+                    member.Name,
+                    Designation = database.Designations.Where(designation => designation.Id == member.DesignationId)
+                        .Select(designation => designation.Name)
+                        .FirstOrDefault(),
+                })
                 .ToListAsync(cancellationToken))
             .ToLookup(row => row.PodId!.Value);
         var podsByTeam = pods.ToLookup(pod => pod.TeamId, pod => new PodResponse(
             pod.Id,
             pod.Name,
             membersByPod[pod.Id]
-                .OrderBy(row => row.Position)
-                .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(row => new PodMemberResponse(row.Id, row.Name, row.Position))
+                .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(row => new PodMemberResponse(row.Id, row.Name, row.Designation))
                 .ToList()));
 
         var result = teams.Select(team =>

@@ -35,10 +35,10 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
         team = (await withPodB.Content.ReadFromJsonAsync<TeamsResponse>(ApiClient.Json))!.Teams.Single();
         var setup = new Setup(company, admin, team.Id, team.Pods.Single(pod => pod.Name == "Pod A").Id, team.Pods.Single(pod => pod.Name == "Pod B").Id);
 
-        await AddAsync(setup, "Rahul", Line(setup, setup.PodA, Position.Manager, 45_000m));
-        await AddAsync(setup, "Priya", Line(setup, setup.PodA, Position.SalesExecutive, 25_000m));
-        await AddAsync(setup, "Sana", Line(setup, setup.PodA, Position.SalesCoordinator, 18_000m));
-        await AddAsync(setup, "Meera", Line(setup, null, Position.SeniorManager, 90_000m));
+        await AddAsync(setup, "Rahul", Line(setup, setup.PodA, 45_000m, inPodPay: true));
+        await AddAsync(setup, "Priya", Line(setup, setup.PodA, 25_000m, inPodPay: true));
+        await AddAsync(setup, "Sana", Line(setup, setup.PodA, 18_000m));
+        await AddAsync(setup, "Meera", Line(setup, null, 90_000m));
         return setup;
     }
 
@@ -47,13 +47,12 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
         public void Dispose() => Admin.Dispose();
     }
 
-    private static object Line(Setup setup, Guid? podId, Position position, decimal pay) => new
+    private static object Line(Setup setup, Guid? podId, decimal pay, bool inPodPay = false) => new
     {
         teamId = setup.TeamId,
         podId,
-        position,
         fixedPay = pay,
-        inPodPay = PositionRules.InPodPayByDefault(position),
+        inPodPay,
     };
 
     private static async Task AddAsync(Setup setup, string name, object line)
@@ -97,7 +96,7 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
 
         var podA = screen.Pods.Single(pod => pod.PodName == "Pod A");
         podA.Should().Match<PodTargetResponse>(pod =>
-            pod.PodPay == 70_000m && pod.Computed == 490_000m && pod.Override == null && pod.Used == 490_000m && pod.AsmName == "Rahul");
+            pod.PodPay == 70_000m && pod.Computed == 490_000m && pod.Override == null && pod.Used == 490_000m);
         screen.Settings!.TargetMultiple.Should().Be(7m);
         screen.Settings.FromMonth.Should().BeNull("the team still uses the defaults");
     }
@@ -225,7 +224,7 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
     public async Task Only_members_who_set_targets_can_change_them()
     {
         using var setup = await SetUpAsync();
-        using var asm = await SignedInMemberAsync(setup, "ASM", Line(setup, setup.PodB, Position.Manager, 40_000m));
+        using var asm = await SignedInMemberAsync(setup, "ASM", Line(setup, setup.PodB, 40_000m, inPodPay: true));
 
         var response = await SetPodAsync(asm, setup.PodB, "2027-01", 1m);
         var screen = await GetAsync(asm, setup);
@@ -241,7 +240,7 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
         using var setup = await SetUpAsync();
         var isd = (await (await setup.Admin.PostAsync("/api/teams", new { name = "ISD" })).Content.ReadFromJsonAsync<TeamsResponse>(ApiClient.Json))!
             .Teams.Single(team => team.Name == "ISD");
-        using var senior = await SignedInMemberAsync(setup, "Senior Manager", Line(setup, null, Position.SeniorManager, 1_00_000m));
+        using var senior = await SignedInMemberAsync(setup, "Senior Manager", Line(setup, null, 1_00_000m));
 
         var own = await SetPodAsync(senior, setup.PodA, "2027-01", 500_000m);
         var settings = await senior.PutAsync(
@@ -257,8 +256,8 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
     public async Task Members_see_the_targets_of_the_pods_they_can_see_and_pod_pay_only_with_view_fixed_pay()
     {
         using var setup = await SetUpAsync();
-        using var asm = await SignedInMemberAsync(setup, "ASM", Line(setup, setup.PodB, Position.Manager, 40_000m));
-        using var senior = await SignedInMemberAsync(setup, "Senior Manager", Line(setup, null, Position.SeniorManager, 1_00_000m));
+        using var asm = await SignedInMemberAsync(setup, "ASM", Line(setup, setup.PodB, 40_000m, inPodPay: true));
+        using var senior = await SignedInMemberAsync(setup, "Senior Manager", Line(setup, null, 1_00_000m));
 
         var asmView = await GetAsync(asm, setup);
         var seniorView = await GetAsync(senior, setup);

@@ -10,7 +10,8 @@ public sealed record MembersResponse(
     bool CanAdd,
     IReadOnlyList<MemberRow> Members,
     IReadOnlyList<PodSummary> Pods,
-    IReadOnlyList<TeamOption> Teams);
+    IReadOnlyList<TeamOption> Teams,
+    IReadOnlyList<DesignationOption> Designations);
 
 /// <summary>A member with where they sit this month (empty when they have no roster line now).</summary>
 public sealed record MemberRow(
@@ -19,25 +20,29 @@ public sealed record MemberRow(
     string Email,
     DateOnly JoinedDate,
     DateOnly? LeftDate,
+    Guid? DesignationId,
+    string? Designation,
     Guid? TeamId,
     string? TeamName,
     Guid? PodId,
     string? PodName,
-    Position? Position,
     decimal? FixedPay,
     bool? InPodPay,
     DayOfWeek? WeeklyOffDay,
     bool IsMe,
     bool CanManage);
 
-/// <summary>A pod this month: its ASM, its Pod Pay (null when hidden) and warnings (AC-6, AC-8).</summary>
+/// <summary>A pod this month: its Pod Pay (null when hidden) and warnings (AC-8).</summary>
 public sealed record PodSummary(
-    Guid TeamId, string TeamName, Guid PodId, string PodName, string? AsmName, decimal? PodPay, IReadOnlyList<string> Warnings);
+    Guid TeamId, string TeamName, Guid PodId, string PodName, decimal? PodPay, IReadOnlyList<string> Warnings);
 
 /// <summary>For the team and pod pickers.</summary>
 public sealed record TeamOption(Guid Id, string Name, IReadOnlyList<PodOption> Pods);
 
 public sealed record PodOption(Guid Id, string Name);
+
+/// <summary>REQ-SETUP-008: for the designation picker on the member form.</summary>
+public sealed record DesignationOption(Guid Id, string Name);
 
 public sealed record MemberDetail(
     Guid Id,
@@ -45,6 +50,8 @@ public sealed record MemberDetail(
     string Email,
     DateOnly JoinedDate,
     DateOnly? LeftDate,
+    Guid? DesignationId,
+    string? Designation,
     string CurrentMonth,
     bool IsMe,
     bool CanManage,
@@ -69,12 +76,12 @@ public enum MemberChangeKind
 
 /// <summary>
 /// One entry in a member's change history, newest first. Items are what changed; values are plain data
-/// ("2026-11", "45000.00", "Pod A", "Manager", "true", "Sunday", "TeamDefault") for the screen to word and format.
+/// ("2026-11", "45000.00", "Pod A", "Sales Executive", "true", "Sunday", "TeamDefault") for the screen to word and format.
 /// </summary>
 public sealed record MemberChange(
     MemberChangeKind Kind, string? FromMonth, DateTimeOffset ChangedAt, string? ChangedBy, IReadOnlyList<MemberChangeItem> Items);
 
-/// <summary>Field is one of: joined, team, pod, position, pay, inPodPay, name, email, weeklyOff, leftDate.</summary>
+/// <summary>Field is one of: joined, team, pod, pay, inPodPay, name, email, designation, weeklyOff, leftDate.</summary>
 public sealed record MemberChangeItem(string Field, string? Before, string? After);
 
 public sealed record MemberWeeklyOffChangeResponse(string FromMonth, MemberWeeklyOffChoice Choice, DayOfWeek? Day);
@@ -88,21 +95,24 @@ public sealed record RosterLineResponse(
     string TeamName,
     Guid? PodId,
     string? PodName,
-    Position Position,
     decimal? FixedPay,
     bool InPodPay);
 
-/// <summary>Where a member sits from a month, and on what pay.</summary>
-public sealed record RosterLineRequest(
-    Guid TeamId, Guid? PodId, Position Position, decimal FixedPay, bool InPodPay);
+/// <summary>
+/// Where a member sits from a month, and on what pay. The pod is optional; InPodPay counts only with a pod
+/// (REQ-SETUP-008 AC-6).
+/// </summary>
+public sealed record RosterLineRequest(Guid TeamId, Guid? PodId, decimal FixedPay, bool InPodPay);
 
 /// <summary>
 /// Add a member to the company this month. FirstLine is empty for someone outside sales; StartMonth ("yyyy-MM", this
 /// month or later, default this month) is when the pod place starts.
 /// </summary>
-public sealed record AddMemberRequest(string? Name, string? Email, RosterLineRequest? FirstLine, string? StartMonth);
+public sealed record AddMemberRequest(
+    string? Name, string? Email, RosterLineRequest? FirstLine, string? StartMonth, Guid? DesignationId = null);
 
-public sealed record UpdateMemberRequest(string? Name, string? Email);
+/// <summary>Replaces name, email and designation; an empty DesignationId leaves the member without one.</summary>
+public sealed record UpdateMemberRequest(string? Name, string? Email, Guid? DesignationId = null);
 
 /// <summary>A pay rise, promotion or pod move from a month ("yyyy-MM") on (AC-4).</summary>
 public sealed record RosterChangeRequest(string? FromMonth, RosterLineRequest Line);

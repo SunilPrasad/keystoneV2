@@ -14,13 +14,12 @@ public static partial class MemberEndpoints
 {
     public const string ViewDeniedMessage = "You don't have permission to see members.";
     public const string ManageDeniedMessage = "You don't have permission to manage members.";
-    public const string OwnLineMessage = "Ask someone else to change your own pay or position.";
+    public const string OwnLineMessage = "Ask someone else to change your own pay or pod.";
     public const string NotFoundMessage = "This member doesn't exist or isn't in your part of the company.";
     public const string NameMessage = "Enter the member's name.";
     public const string EmailMessage = "Enter a valid email address.";
     public const string ChangePastMonthMessage = "A change can't start in a past month.";
     public const string PayMessage = "Enter fixed pay of 0 or more, to the paisa.";
-    public const string PodNeededMessage = "Choose a pod. Only a Senior Manager sits over the whole team without one.";
     public const string PodNotInTeamMessage = "Choose a pod in this team.";
     public const string TeamMessage = "Choose a team.";
     public const string FromMonthMessage = "Choose the month the change starts.";
@@ -28,6 +27,7 @@ public static partial class MemberEndpoints
     public const string DayNeededMessage = "Choose the member's weekly off day.";
     public const string PastMonthMessage = "A weekly off day change can't start in a past month.";
     public const string NotInPodMessage = "This member isn't in a pod.";
+    public const string DesignationMessage = "Choose a designation from the list.";
 
     public static void MapMemberEndpoints(this IEndpointRouteBuilder app)
     {
@@ -43,11 +43,6 @@ public static partial class MemberEndpoints
     }
 
     public static string EmailTakenMessage(string email) => $"Someone in this company already uses {email}.";
-
-    public static string AsmTakenMessage(string pod, string asm, MonthKey month) =>
-        $"{pod} already has an ASM ({asm}) in {month.Label}.";
-
-    public static string NoAsmWarning(string pod, MonthKey month) => $"{pod} has no ASM in {month.Label}.";
 
     public static string AddsNothingWarning(string name) =>
         $"{name} adds nothing to Pod Pay, so the pod's target won't include them.";

@@ -1,8 +1,8 @@
 namespace App.Infrastructure.Persistence.Entities;
 
 /// <summary>
-/// A person in the company. One row per person, never duplicated. Team, pod, position and fixed
-/// pay are not here: they change by month and live in the roster (<see cref="RosterLine"/>).
+/// A person in the company. One row per person, never duplicated. Team, pod and fixed pay are not here: they change
+/// by month and live in the roster (<see cref="RosterLine"/>).
 /// </summary>
 public sealed class Member : TenantBusinessRecord
 {
@@ -16,4 +16,7 @@ public sealed class Member : TenantBusinessRecord
     public DateOnly JoinedDate { get; set; }
 
     public DateOnly? LeftDate { get; set; }
+
+    /// <summary>REQ-SETUP-008 AC-3: at most one, from the company's list, with no history. A label only.</summary>
+    public Guid? DesignationId { get; set; }
 }

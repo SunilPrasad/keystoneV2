@@ -19,10 +19,11 @@ public sealed record TeamResponse(
 
 public sealed record TeamWeeklyOffChangeResponse(string FromMonth, TeamWeeklyOffChoice Choice, DayOfWeek? Day);
 
-/// <summary>A pod and who is in it this month, ASM first (REQ-SETUP-003). Names and positions only, never pay.</summary>
+/// <summary>A pod and who is in it this month, by name (REQ-SETUP-003). Names and designations only, never pay.</summary>
 public sealed record PodResponse(Guid Id, string Name, IReadOnlyList<PodMemberResponse> Members);
 
-public sealed record PodMemberResponse(Guid Id, string Name, Position Position);
+/// <summary>Designation is a label only (REQ-SETUP-008 AC-5); empty when the person has none.</summary>
+public sealed record PodMemberResponse(Guid Id, string Name, string? Designation);
 
 /// <summary>Add or rename a team or pod.</summary>
 public sealed record NameRequest(string? Name);

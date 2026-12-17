@@ -14,8 +14,8 @@ internal sealed record MemberAuditEntry(string Action, string? Before, string? A
 /// </summary>
 internal static class MemberHistory
 {
-    private static readonly string[] LineFields = ["team", "pod", "position", "pay", "inPodPay"];
-    private static readonly string[] DetailFields = ["name", "email"];
+    private static readonly string[] LineFields = ["team", "pod", "pay", "inPodPay"];
+    private static readonly string[] DetailFields = ["name", "email", "designation"];
 
     public static IReadOnlyList<MemberChange> Build(
         IEnumerable<MemberAuditEntry> entries,
@@ -144,7 +144,6 @@ internal static class MemberHistory
         {
             ["team"] = teamId is null ? null : teams.GetValueOrDefault(Guid.Parse(teamId), "a removed team"),
             ["pod"] = podId is null ? null : pods.GetValueOrDefault(Guid.Parse(podId), "a removed pod"),
-            ["position"] = Text(line, "position"),
             ["pay"] = line.TryGetProperty("fixedPay", out var pay) && pay.ValueKind == JsonValueKind.Number
                 ? pay.GetDecimal().ToString("0.00", CultureInfo.InvariantCulture)
                 : null,

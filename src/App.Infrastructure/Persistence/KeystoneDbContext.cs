@@ -40,6 +40,8 @@ public sealed class KeystoneDbContext(
 
     public DbSet<Member> Members => Set<Member>();
 
+    public DbSet<Designation> Designations => Set<Designation>();
+
     public DbSet<RosterLine> Roster => Set<RosterLine>();
 
     public DbSet<MemberWeeklyOff> MemberWeeklyOff => Set<MemberWeeklyOff>();
