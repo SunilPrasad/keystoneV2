@@ -30,7 +30,13 @@
       <app-error-alert [message]="addError()" />
     </form>
 
-    <app-designation-suggestions [names]="suggestions()" [busy]="busy()" (picked)="add($event)" />
+    <app-suggestion-chips
+      title="Common sales designations"
+      [suggestions]="suggestions"
+      [taken]="names()"
+      [busy]="busy()"
+      (picked)="add($event)"
+    />
 
     @if (screen.designations.length > 0) {
       <ul

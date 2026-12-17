@@ -141,6 +141,19 @@ describe('RolesPage (REQ-SETUP-004)', () => {
     request.flush(screen);
   });
 
+  it('adds a suggested sales role with one click, with no accesses yet', async () => {
+    const fixture = await render();
+    const suggestions = page(fixture).querySelector('section[aria-label="Common sales roles"]');
+
+    expect(suggestions?.querySelector('[aria-label="Add Pod Manager"]')).toBeNull();
+    click(fixture, 'Add Team Leader', suggestions as HTMLElement);
+
+    const request = http.expectOne('/api/roles');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ name: 'Team Leader', accesses: [] });
+    request.flush(screen);
+  });
+
   it('changes accesses with a scope, warning when salaries can be seen (AC-3, AC-11)', async () => {
     const fixture = await render();
     const podManager = card(fixture, 'Pod Manager');

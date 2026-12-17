@@ -17,9 +17,9 @@ import { firstValueFrom } from 'rxjs';
 import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/ui/error-alert';
 import { PageHeader } from '../../shared/ui/page-header';
+import { SuggestionChips } from '../../shared/ui/suggestion-chips';
 import { DesignationRow } from './designation-row';
-import { DesignationSuggestions } from './designation-suggestions';
-import { missingSuggestions } from './designations.format';
+import { suggestedDesignations } from './designations.format';
 import { DesignationsApi } from './designations.api';
 import { Designations } from './designations.models';
 
@@ -38,7 +38,7 @@ import { Designations } from './designations.models';
     ErrorAlert,
     PageHeader,
     DesignationRow,
-    DesignationSuggestions,
+    SuggestionChips,
   ],
   providers: [provideIcons({ lucidePlus })],
   templateUrl: './designations-page.html',
@@ -52,8 +52,9 @@ export class DesignationsPage implements OnInit {
   protected readonly addError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly newName = new FormControl('', { nonNullable: true });
-  protected readonly suggestions = computed(() =>
-    missingSuggestions((this.list()?.designations ?? []).map((designation) => designation.name)),
+  protected readonly suggestions = suggestedDesignations;
+  protected readonly names = computed(() =>
+    (this.list()?.designations ?? []).map((designation) => designation.name),
   );
 
   async ngOnInit(): Promise<void> {

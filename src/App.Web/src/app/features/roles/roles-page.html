@@ -30,6 +30,14 @@
       <app-error-alert [message]="addError()" />
     </form>
 
+    <app-suggestion-chips
+      title="Common sales roles"
+      [suggestions]="suggestions"
+      [taken]="names()"
+      [busy]="busy()"
+      (picked)="addRole($event)"
+    />
+
     @for (role of screen.roles; track role.id) {
       <app-role-card
         [role]="role"
@@ -41,7 +49,7 @@
     }
     @if (screen.roles.length === 1) {
       <p class="text-center text-sm text-text-muted">
-        Only the Admin role so far. Add your company's first role above.
+        Only the Admin role so far. Pick a suggestion or add your own above.
       </p>
     }
   </div>

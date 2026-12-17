@@ -47,3 +47,18 @@ export function deleteText(role: Role): string {
 
   return `${count === 1 ? '1 person has' : `${count} people have`} this role. They will lose its access.`;
 }
+
+/**
+ * Common sales role names offered as one-click suggestions. A suggested role starts with no accesses, like a typed
+ * one: the Admin ticks them. Nothing is added until picked, so a company still has only the Admin role at first.
+ */
+export const suggestedRoles = [
+  'Sales Executive',
+  'Sales Coordinator',
+  'Team Leader',
+  'Pod Manager',
+  'Sales Manager',
+  'Senior Sales Manager',
+  'Accounts',
+  'HR',
+];
