@@ -1,9 +1,11 @@
 using App.Api.Platform.Audit;
+using App.Api.Platform.Authentication;
 using App.Api.Platform.Errors;
 using App.Api.Platform.Permissions;
 using App.Api.Platform.Settings;
 using App.Api.Platform.Tenancy;
 using App.Domain.Common;
+using App.Domain.Organisation;
 using App.Domain.Security;
 using App.Infrastructure.Persistence;
 using App.Infrastructure.Persistence.Entities;
@@ -14,7 +16,13 @@ namespace App.Api.Features.Members;
 
 /// <summary>The services every Members endpoint uses, with the per-request answers loaded once.</summary>
 internal sealed class MemberRequest(
-    KeystoneDbContext database, MemberPermissions permissions, RequestTenantContext tenant, CompanyCalendarService calendar, AuditLog audit)
+    KeystoneDbContext database,
+    MemberPermissions permissions,
+    RequestTenantContext tenant,
+    CompanyCalendarService calendar,
+    AuditLog audit,
+    MemberLogins logins,
+    SignInService signIn)
 {
     private MemberAccess? _access;
     private MonthKey? _month;
@@ -22,6 +30,35 @@ internal sealed class MemberRequest(
     public KeystoneDbContext Database => database;
 
     public AuditLog Audit => audit;
+
+    /// <summary>REQ-SETUP-005: each member's login status, read once per request.</summary>
+    public Task<IReadOnlyDictionary<Guid, MemberLogin>> LoginsAsync(CancellationToken cancellationToken) =>
+        logins.ForCompanyAsync(cancellationToken);
+
+    /// <summary>REQ-SETUP-005 AC-1: may the viewer send invitations and use the Active switch?</summary>
+    public async Task<bool> CanManageLoginsAsync(CancellationToken cancellationToken) =>
+        await permissions.ScopeOfAsync(PermissionCodes.InvitationsManage, cancellationToken) is not null;
+
+    /// <summary>REQ-SETUP-005 AC-8: one email belongs to one company.</summary>
+    public Task<bool> EmailUsedElsewhereAsync(string email, CancellationToken cancellationToken) =>
+        signIn.EmailUsedElsewhereAsync(email, cancellationToken);
+
+    /// <summary>REQ-SETUP-005 AC-5: pending invitations of this member stop working. The caller saves.</summary>
+    public async Task CancelInvitationsAsync(Guid memberId, CancellationToken cancellationToken)
+    {
+        var pending = await database.Invitations
+            .Where(invitation => invitation.MemberId == memberId && invitation.Status == InvitationStatus.Pending)
+            .ToListAsync(cancellationToken);
+        foreach (var invitation in pending)
+        {
+            invitation.Status = InvitationStatus.Cancelled;
+        }
+
+        await signIn.RemoveInvitationLinksAsync([.. pending.Select(invitation => invitation.Id)], cancellationToken);
+    }
+
+    public static MemberSignIn SignInFor(bool isActive, DateTimeOffset? lastSignInAt, MemberLogin? login) =>
+        new(isActive, login?.Status ?? LoginStatus.NotInvited, lastSignInAt, login?.InvitationExpiresAt);
 
     public async Task<MonthKey> MonthAsync(CancellationToken cancellationToken) =>
         _month ??= (await calendar.GetAsync(cancellationToken)).CurrentMonth;

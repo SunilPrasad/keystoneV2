@@ -12,6 +12,9 @@ public sealed class CompanySettings : TenantOwnedEntity
     /// <summary>Month the financial year starts, 1 to 12 (4 = April).</summary>
     public int FinancialYearStartMonth { get; set; }
 
+    /// <summary>REQ-SETUP-005 AC-2: how many days an invitation link lasts, 1 to 30.</summary>
+    public int InvitationExpiryDays { get; set; } = 7;
+
     public DateTimeOffset? UpdatedAt { get; set; }
 
     /// <summary>The member who last changed the settings; null means the system.</summary>

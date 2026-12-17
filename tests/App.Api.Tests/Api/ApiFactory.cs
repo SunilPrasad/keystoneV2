@@ -1,3 +1,4 @@
+using App.Api.Platform.Email;
 using App.Api.Platform.Settings;
 using App.Api.Tests.Database;
 
@@ -15,6 +16,8 @@ public sealed class ApiFactory(DatabaseFixture database) : WebApplicationFactory
 
     public TestFinancialYearLock FinancialYearLock { get; } = new();
 
+    public FakeEmailSender Email { get; } = new();
+
     public ApiClient CreateApiClient() =>
         new(CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -27,10 +30,12 @@ public sealed class ApiFactory(DatabaseFixture database) : WebApplicationFactory
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Keystone", database.AppConnectionString);
+        builder.UseSetting("WebApp:PublicUrl", "https://keystone.test");
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IFinancialYearLock>(FinancialYearLock);
+            services.AddSingleton<IEmailSender>(Email);
         });
     }
 }

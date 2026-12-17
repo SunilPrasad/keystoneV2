@@ -54,6 +54,7 @@ public static class CompanyOwnedTables
     public static readonly IReadOnlyDictionary<string, string> PlatformTablesWithTenantId = new Dictionary<string, string>
     {
         ["logins"] = "REQ-PLAT-003: the sign-in directory is read before the company is known",
+        ["invitation_links"] = "REQ-SETUP-005: the sign-in directory's invitation links are opened before anyone signs in",
     };
 
     public static TheoryData<string> Names()

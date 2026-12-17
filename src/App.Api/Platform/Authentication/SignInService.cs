@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 
 using App.Api.Platform.Tenancy;
@@ -15,13 +16,17 @@ public enum SignInOutcome
     SignedIn,
     Incorrect,
     Locked,
+
+    /// <summary>REQ-SETUP-005 AC-7: the password is right but the member has been made inactive.</summary>
+    Inactive,
 }
 
 public sealed record SignInResult(SignInOutcome Outcome, Guid? SessionId = null);
 
 /// <summary>
-/// The only code that reads or writes the sign-in directory (logins, login_sessions): REQ-PLAT-003. Those tables have
-/// no company policy, so every query here is by one email or one session id, never a list.
+/// The only code that reads or writes the sign-in directory (logins, login_sessions, invitation_links): REQ-PLAT-003,
+/// REQ-SETUP-005. Those tables have no company policy, so every query here is by one email, one session, one link or
+/// the current company, never across companies.
 /// </summary>
 public sealed class SignInService(
     KeystoneDbContext database,
@@ -66,6 +71,15 @@ public sealed class SignInService(
             return await RecordFailureAsync(login, now, cancellationToken);
         }
 
+        // REQ-SETUP-005 AC-7: said only after the right password, so it gives nothing away to a stranger.
+        if (!member.IsActive)
+        {
+            login.FailedCount = 0;
+            AddAudit("login.refused_inactive", login);
+            await database.SaveChangesAsync(cancellationToken);
+            return new SignInResult(SignInOutcome.Inactive);
+        }
+
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
         {
             login.PasswordHash = passwordHasher.HashPassword(login, password);
@@ -106,7 +120,8 @@ public sealed class SignInService(
         }
 
         tenantContext.Set(row.TenantId, row.MemberId);
-        if (!await database.Members.AnyAsync(member => member.Id == row.MemberId, cancellationToken))
+        // REQ-SETUP-005 AC-7: an inactive member's sessions stop working on their next request.
+        if (!await database.Members.AnyAsync(member => member.Id == row.MemberId && member.IsActive, cancellationToken))
         {
             return false;
         }
@@ -135,6 +150,125 @@ public sealed class SignInService(
         AddAudit("login.signed_out", login);
         await database.SaveChangesAsync(cancellationToken);
     }
+
+    /// <summary>REQ-SETUP-005 AC-7: ends every session of a member of the current company. The caller saves.</summary>
+    public async Task EndSessionsAsync(Guid memberId, CancellationToken cancellationToken)
+    {
+        var tenantId = tenantContext.Required.TenantId;
+        var now = timeProvider.GetUtcNow();
+        var sessions = await database.LoginSessions
+            .Where(session => session.EndedAt == null)
+            .Join(
+                database.Logins.Where(login => login.TenantId == tenantId && login.MemberId == memberId),
+                session => session.LoginId,
+                login => login.Id,
+                (session, _) => session)
+            .ToListAsync(cancellationToken);
+        foreach (var session in sessions)
+        {
+            session.EndedAt = now;
+        }
+    }
+
+    /// <summary>The members of the current company who have a login (REQ-SETUP-005: they have joined).</summary>
+    public async Task<HashSet<Guid>> MembersWithLoginAsync(CancellationToken cancellationToken)
+    {
+        var tenantId = tenantContext.Required.TenantId;
+        return [.. await database.Logins.Where(login => login.TenantId == tenantId).Select(login => login.MemberId).ToListAsync(cancellationToken)];
+    }
+
+    /// <summary>
+    /// REQ-SETUP-005 AC-8: one email belongs to one company. True when another company has a login for this email,
+    /// or a link for it that still works. Never says which company.
+    /// </summary>
+    public async Task<bool> EmailUsedElsewhereAsync(string email, CancellationToken cancellationToken)
+    {
+        var tenantId = tenantContext.Required.TenantId;
+        var normalizedEmail = Normalise(email);
+        var now = timeProvider.GetUtcNow();
+        return await database.Logins.AnyAsync(login => login.NormalizedEmail == normalizedEmail && login.TenantId != tenantId, cancellationToken)
+            || await database.InvitationLinks.AnyAsync(
+                link => link.NormalizedEmail == normalizedEmail && link.TenantId != tenantId && link.ExpiresAt > now, cancellationToken);
+    }
+
+    /// <summary>
+    /// REQ-SETUP-005 AC-2: a new secret link for an invitation of the current company. Returns the token for the
+    /// email and its hash for the invitation row; only the hash is stored. The caller saves.
+    /// </summary>
+    public (string Token, string TokenHash) AddInvitationLink(Guid invitationId, Guid memberId, string email, DateTimeOffset expiresAt)
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var tokenHash = HashToken(token);
+        database.InvitationLinks.Add(new InvitationLink
+        {
+            TokenHash = tokenHash,
+            TenantId = tenantContext.Required.TenantId,
+            InvitationId = invitationId,
+            MemberId = memberId,
+            NormalizedEmail = Normalise(email),
+            ExpiresAt = expiresAt,
+        });
+        return (token, tokenHash);
+    }
+
+    /// <summary>AC-5: the links of these invitations of the current company stop working. The caller saves.</summary>
+    public async Task RemoveInvitationLinksAsync(IReadOnlyCollection<Guid> invitationIds, CancellationToken cancellationToken)
+    {
+        var tenantId = tenantContext.Required.TenantId;
+        database.InvitationLinks.RemoveRange(await database.InvitationLinks
+            .Where(link => link.TenantId == tenantId && invitationIds.Contains(link.InvitationId))
+            .ToListAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Opens a link from an invitation email before anyone is signed in. Finds its company through the sign-in
+    /// directory and from then on acts as the invited member inside that company only. Null when the link is
+    /// unknown, used or expired.
+    /// </summary>
+    public async Task<InvitationLink?> OpenInvitationLinkAsync(string token, CancellationToken cancellationToken)
+    {
+        var tokenHash = HashToken(token);
+        var link = await database.InvitationLinks.SingleOrDefaultAsync(row => row.TokenHash == tokenHash, cancellationToken);
+        if (link is null || link.ExpiresAt <= timeProvider.GetUtcNow())
+        {
+            return null;
+        }
+
+        tenantContext.Set(link.TenantId, link.MemberId);
+        return link;
+    }
+
+    /// <summary>
+    /// AC-4 and AC-5: the invited member chooses a password, which creates their login; the link stops working and
+    /// they are signed in. The caller saves (a clash on the email is the unique index on logins).
+    /// </summary>
+    public Guid AcceptInvitation(InvitationLink link, Member member, string password)
+    {
+        var now = timeProvider.GetUtcNow();
+        var login = new Login
+        {
+            Id = Guid.NewGuid(),
+            Email = member.Email,
+            NormalizedEmail = Normalise(member.Email),
+            PasswordHash = "",
+            TenantId = link.TenantId,
+            MemberId = member.Id,
+            CreatedAt = now,
+        };
+        login.PasswordHash = passwordHasher.HashPassword(login, password);
+        database.Logins.Add(login);
+        database.InvitationLinks.Remove(link);
+        member.LastLoginAt = now;
+        var session = new LoginSession { Id = Guid.NewGuid(), LoginId = login.Id, CreatedAt = now, LastSeenAt = now };
+        database.LoginSessions.Add(session);
+        return session.Id;
+    }
+
+    /// <summary>The shortest password accepted (REQ-PLAT-003 AC-8, REQ-SETUP-005 AC-4).</summary>
+    public int MinimumPasswordLength => _options.MinimumPasswordLength;
+
+    private static string HashToken(string token) =>
+        Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
 
     public string HashPassword(string password) =>
         passwordHasher.HashPassword(new Login { Email = "", NormalizedEmail = "", PasswordHash = "" }, password);

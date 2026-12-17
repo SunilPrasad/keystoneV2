@@ -17,6 +17,9 @@ public sealed class Member : TenantBusinessRecord
 
     public DateOnly? LeftDate { get; set; }
 
+    /// <summary>REQ-SETUP-005 AC-6 and AC-7: only active members can sign in. Separate from the roster.</summary>
+    public bool IsActive { get; set; } = true;
+
     /// <summary>REQ-SETUP-008 AC-3: at most one, from the company's list, with no history. A label only.</summary>
     public Guid? DesignationId { get; set; }
 }

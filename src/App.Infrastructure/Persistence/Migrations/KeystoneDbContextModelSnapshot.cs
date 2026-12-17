@@ -105,6 +105,12 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("financial_year_start_month");
 
+                    b.Property<int>("InvitationExpiryDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(7)
+                        .HasColumnName("invitation_expiry_days");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -137,6 +143,8 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.ToTable("company_settings", null, t =>
                         {
                             t.HasCheckConstraint("ck_company_settings_financial_year_start_month", "financial_year_start_month between 1 and 12");
+
+                            t.HasCheckConstraint("ck_company_settings_invitation_expiry_days", "invitation_expiry_days between 1 and 30");
                         });
                 });
 
@@ -415,6 +423,48 @@ namespace App.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.InvitationLink", b =>
+                {
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("token_hash")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invitation_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<string>("NormalizedEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("normalized_email");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("TokenHash")
+                        .HasName("pk_invitation_links");
+
+                    b.HasIndex("NormalizedEmail")
+                        .HasDatabaseName("ix_invitation_links_normalized_email");
+
+                    b.HasIndex("TenantId", "InvitationId")
+                        .HasDatabaseName("ix_invitation_links_tenant_id_invitation_id");
+
+                    b.ToTable("invitation_links", (string)null);
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Login", b =>
                 {
                     b.Property<Guid>("Id")
@@ -549,6 +599,12 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasMaxLength(320)
                         .HasColumnType("character varying(320)")
                         .HasColumnName("email");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
 
                     b.Property<DateOnly>("JoinedDate")
                         .HasColumnType("date")
@@ -1537,6 +1593,23 @@ namespace App.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_invitations_members_tenant_id_member_id");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.InvitationLink", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitation_links_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Invitation", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "InvitationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitation_links_invitations_tenant_id_invitation_id");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Login", b =>

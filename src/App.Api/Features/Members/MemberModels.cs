@@ -11,7 +11,8 @@ public sealed record MembersResponse(
     IReadOnlyList<MemberRow> Members,
     IReadOnlyList<PodSummary> Pods,
     IReadOnlyList<TeamOption> Teams,
-    IReadOnlyList<DesignationOption> Designations);
+    IReadOnlyList<DesignationOption> Designations,
+    bool CanManageLogins);
 
 /// <summary>A member with where they sit this month (empty when they have no roster line now).</summary>
 public sealed record MemberRow(
@@ -30,7 +31,12 @@ public sealed record MemberRow(
     bool? InPodPay,
     DayOfWeek? WeeklyOffDay,
     bool IsMe,
-    bool CanManage);
+    bool CanManage,
+    MemberSignIn SignIn);
+
+/// <summary>REQ-SETUP-005: the Active switch, invitation status (AC-1) and last sign-in (AC-11).</summary>
+public sealed record MemberSignIn(
+    bool IsActive, LoginStatus Status, DateTimeOffset? LastSignInAt, DateTimeOffset? InvitationExpiresAt);
 
 /// <summary>A pod this month: its Pod Pay (null when hidden) and warnings (AC-8).</summary>
 public sealed record PodSummary(
@@ -61,7 +67,9 @@ public sealed record MemberDetail(
     IReadOnlyList<MemberWeeklyOffChangeResponse> UpcomingWeeklyOffChanges,
     IReadOnlyList<RosterLineResponse> History,
     IReadOnlyList<MemberChange> Changes,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    MemberSignIn SignIn,
+    bool CanManageLogins);
 
 /// <summary>What kind of change a history entry records (REQ-SETUP-003b).</summary>
 public enum MemberChangeKind

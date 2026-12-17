@@ -42,6 +42,7 @@ public sealed class EndpointPermissionTests(DatabaseFixture database) : IDisposa
             .Select(endpoint => endpoint.RoutePattern.RawText)
             .ToList();
 
-        anonymous.Should().BeEquivalentTo("/api/auth/antiforgery", "/api/auth/sign-in");
+        anonymous.Should().BeEquivalentTo(
+            "/api/auth/antiforgery", "/api/auth/sign-in", "/api/invitations/{token}", "/api/invitations/{token}/accept");
     }
 }

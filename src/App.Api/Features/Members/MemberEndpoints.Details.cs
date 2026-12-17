@@ -46,6 +46,11 @@ public static partial class MemberEndpoints
             return ProblemResponses.Conflict(EmailTakenMessage(email));
         }
 
+        if (await context.EmailUsedElsewhereAsync(email, cancellationToken))
+        {
+            return ProblemResponses.Conflict(Invitations.InvitationEndpoints.EmailElsewhereMessage);
+        }
+
         var (designation, designationProblem) = await DesignationAsync(database, request.DesignationId, cancellationToken);
         if (designationProblem is not null)
         {
@@ -109,6 +114,23 @@ public static partial class MemberEndpoints
         if (await EmailTakenAsync(context.Database, email, member.Id, cancellationToken))
         {
             return ProblemResponses.Conflict(EmailTakenMessage(email));
+        }
+
+        if (email != member.Email)
+        {
+            // REQ-SETUP-005: the email someone signs in with is fixed once they have joined (AC-4).
+            if ((await context.LoginsAsync(cancellationToken)).GetValueOrDefault(member.Id)?.Status == LoginStatus.Joined)
+            {
+                return ProblemResponses.Conflict(JoinedEmailMessage(member.Name));
+            }
+
+            if (await context.EmailUsedElsewhereAsync(email, cancellationToken))
+            {
+                return ProblemResponses.Conflict(Invitations.InvitationEndpoints.EmailElsewhereMessage);
+            }
+
+            // A link sent to the old address stops working.
+            await context.CancelInvitationsAsync(member.Id, cancellationToken);
         }
 
         var (designation, designationProblem) = await DesignationAsync(context.Database, request.DesignationId, cancellationToken);
