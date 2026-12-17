@@ -110,9 +110,11 @@ export function toLineRequest(form: RosterLineForm): RosterLineRequest {
             class="h-11 text-body"
           />
         </div>
-        <div class="flex flex-col justify-center gap-0.5">
+        <div class="flex flex-col gap-1.5">
+          <!-- Desktop: a label-high space, so the tick box lines up with the pay box beside it. -->
+          <span class="hidden text-sm leading-none md:block" aria-hidden="true">&nbsp;</span>
           <label
-            class="flex min-h-11 items-center gap-3 text-body"
+            class="flex h-11 items-center gap-3 text-body"
             [class.text-text-muted]="!value()?.podId"
           >
             <input type="checkbox" formControlName="inPodPay" class="size-5 accent-primary" />
