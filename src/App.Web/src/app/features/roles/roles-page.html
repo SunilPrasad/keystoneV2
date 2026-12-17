@@ -1,4 +1,8 @@
-<app-page-header title="Roles" crumb="Team setup" />
+<app-page-header
+  title="Roles"
+  crumb="Team setup"
+  description="A role is a set of accesses in your company's own words, for example a Pod Manager who sees and closes their pod's deals, or Accounts who see salaries for the whole company. Give people one or more roles; their accesses add up."
+/>
 
 @if (loadError(); as message) {
   <app-error-alert [message]="message" />
@@ -23,10 +27,6 @@
           Add role
         </button>
       </div>
-      <p class="text-sm text-text-muted">
-        A role is a set of accesses in your company's own words. Give people one or more roles;
-        their accesses add up.
-      </p>
       <app-error-alert [message]="addError()" />
     </form>
 
