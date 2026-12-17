@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team Home brokerage section · Option A: progress bars</title>
+<!-- REQ-HOME-001 design mockup. Example figures only; the calculations are unchanged. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4338CA}a:hover{color:#312E81}
+</style>
+</head>
+<body>
+<div style="width: 1200px; height: 700px; box-sizing: border-box; padding: 32px; background: #F7F8FA; font-family: Inter, system-ui, sans-serif; color: #101828; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+    <!-- This month: hero -->
+    <section style="grid-column: span 2; background: #FFFFFF; border: 1px solid #EAECF0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #344054">This month · December 2026</h2>
+        <span style="background: #FFFAEB; color: #B54708; font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px">Behind pace</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 10px">
+        <span style="font-size: 40px; font-weight: 700; letter-spacing: -0.02em">₹1.1L</span>
+        <span style="font-size: 15px; color: #475467">deal-done brokerage of ₹2.8L target · 39%</span>
+      </div>
+      <!-- Bar on a 0–₹4L scale, with zone bands, pace marker and done fill -->
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="position: relative; height: 18px; border-radius: 999px; overflow: hidden; display: flex">
+          <div style="width: 50%; background: #FEF3F2"></div>
+          <div style="width: 20%; background: #FFFAEB"></div>
+          <div style="width: 30%; background: #ECFDF3"></div>
+          <div style="position: absolute; left: 0; top: 4px; bottom: 4px; width: 27.5%; background: #4338CA; border-radius: 999px"></div>
+          <div style="position: absolute; left: 40.5%; top: 0; bottom: 0; width: 3px; background: #101828"></div>
+        </div>
+        <div style="position: relative; height: 34px; font-size: 12px; color: #475467">
+          <span style="position: absolute; left: 40.5%; transform: translateX(-50%); text-align: center; color: #101828; font-weight: 600">▲ Pace today ₹1.62L</span>
+          <span style="position: absolute; left: 50%; top: 17px; transform: translateX(-50%)">₹2L building</span>
+          <span style="position: absolute; left: 70%; top: 17px; transform: translateX(-50%)">₹2.8L target</span>
+          <span style="position: absolute; right: 0; top: 17px">₹4L excellent</span>
+          <span style="position: absolute; left: 0; top: 17px">Pod zone: <strong style="color: #B42318; font-weight: 600">Poor</strong></span>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border-top: 1px solid #EAECF0; padding-top: 16px">
+        <div><div style="font-size: 13px; color: #475467">MTD target (pace)</div><div style="font-size: 20px; font-weight: 600">₹1.62L</div><div style="font-size: 12px; color: #475467">by working day 15 of 26 (Tuesday off)</div></div>
+        <div><div style="font-size: 13px; color: #475467">MTD done</div><div style="font-size: 20px; font-weight: 600">₹1.1L</div><div style="font-size: 12px; color: #475467">68% of the pace target</div></div>
+        <div><div style="font-size: 13px; color: #475467">MTD pending · MTD pace</div><div style="font-size: 20px; font-weight: 600; color: #B42318">−₹0.52L</div><div style="font-size: 12px; color: #475467">behind the pace</div></div>
+      </div>
+    </section>
+    <!-- To hit this month -->
+    <section style="background: #EEF2FF; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #312E81">Still needed this month</h2>
+      <div style="font-size: 40px; font-weight: 700; color: #312E81; letter-spacing: -0.02em">₹1.7L</div>
+      <div style="display: flex; flex-direction: column; gap: 10px; font-size: 15px; color: #312E81">
+        <div style="display: flex; justify-content: space-between; background: #FFFFFF; border-radius: 10px; padding: 12px 14px"><span>Deals at ₹20k</span><strong style="font-weight: 600">≈ 9</strong></div>
+        <div style="display: flex; justify-content: space-between; background: #FFFFFF; border-radius: 10px; padding: 12px 14px"><span>Working days left</span><strong style="font-weight: 600">11</strong></div>
+        <div style="display: flex; justify-content: space-between; background: #FFFFFF; border-radius: 10px; padding: 12px 14px"><span>Dec-26 deal-done</span><strong style="font-weight: 600">₹1.1L · 39%</strong></div>
+      </div>
+    </section>
+  </div>
+  <!-- Financial year -->
+  <section style="background: #FFFFFF; border: 1px solid #EAECF0; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600; color: #344054">Financial year · Apr 2026 – Mar 2027</h2>
+      <span style="background: #FFFAEB; color: #B54708; font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 999px">Behind YTD target</span>
+    </div>
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <span style="font-size: 28px; font-weight: 700">₹1.1L</span>
+      <span style="font-size: 15px; color: #475467">of FY target ₹11.2L</span>
+    </div>
+    <div style="position: relative; height: 12px; border-radius: 999px; background: #F2F4F7">
+      <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 9.8%; background: #4338CA; border-radius: 999px"></div>
+      <div style="position: absolute; left: 14.5%; top: -4px; bottom: -4px; width: 3px; background: #101828"></div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; border-top: 1px solid #EAECF0; padding-top: 16px">
+      <div><div style="font-size: 13px; color: #475467">YTD target</div><div style="font-size: 18px; font-weight: 600">₹1.62L</div><div style="font-size: 12px; color: #475467">Apr–Nov in full + Dec to date</div></div>
+      <div><div style="font-size: 13px; color: #475467">YTD done</div><div style="font-size: 18px; font-weight: 600">₹1.1L</div><div style="font-size: 12px; color: #475467">68% of YTD target</div></div>
+      <div><div style="font-size: 13px; color: #475467">YTD pending</div><div style="font-size: 18px; font-weight: 600; color: #B42318">−₹0.52L</div><div style="font-size: 12px; color: #475467">behind the YTD target</div></div>
+      <div><div style="font-size: 13px; color: #475467">Closed months</div><div style="font-size: 18px; font-weight: 600; color: #067647">₹0</div><div style="font-size: 12px; color: #475467">₹0 of ₹0 through Nov-26</div></div>
+      <div><div style="font-size: 13px; color: #475467">Required run-rate</div><div style="font-size: 18px; font-weight: 600; color: #B42318">₹2.53L/mo</div><div style="font-size: 12px; color: #475467">for 4 months to reach FY</div></div>
+      <div><div style="font-size: 13px; color: #475467">FY landing</div><div style="font-size: 18px; font-weight: 600">—</div><div style="font-size: 12px; color: #475467">needs 3 reported months</div></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
