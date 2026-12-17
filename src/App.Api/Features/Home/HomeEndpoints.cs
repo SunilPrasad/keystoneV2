@@ -22,7 +22,7 @@ public static partial class HomeEndpoints
 
     public static IEndpointRouteBuilder MapHomeEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/home", GetAsync).RequirePermission(PermissionCodes.MembersView, DeniedMessage);
+        app.MapGet("/api/home", GetAsync).RequirePermission(PermissionCodes.HomeView, DeniedMessage);
         return app;
     }
 

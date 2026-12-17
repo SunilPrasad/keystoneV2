@@ -5,18 +5,18 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace App.Infrastructure.Persistence.Configurations;
 
-internal sealed class SecurityGroupMemberConfiguration : IEntityTypeConfiguration<SecurityGroupMember>
+internal sealed class RoleMemberConfiguration : IEntityTypeConfiguration<RoleMember>
 {
-    public void Configure(EntityTypeBuilder<SecurityGroupMember> builder)
+    public void Configure(EntityTypeBuilder<RoleMember> builder)
     {
-        builder.ToTable("security_group_members");
+        builder.ToTable("role_members");
 
-        // AC-3.4: each member once per group.
-        builder.HasKey(link => new { link.TenantId, link.SecurityGroupId, link.MemberId });
+        // Each member once per role.
+        builder.HasKey(link => new { link.TenantId, link.RoleId, link.MemberId });
 
-        builder.HasOne<SecurityGroup>()
+        builder.HasOne<Role>()
             .WithMany()
-            .HasForeignKey(link => new { link.TenantId, link.SecurityGroupId })
+            .HasForeignKey(link => new { link.TenantId, link.RoleId })
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<Member>()

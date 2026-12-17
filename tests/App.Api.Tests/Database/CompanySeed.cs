@@ -11,7 +11,7 @@ public sealed record CompanySeed(
     string Email,
     Guid LoginId,
     Guid RosterLineId,
-    Guid AdminGroupId,
+    Guid AdminRoleId,
     Guid InvitationId,
     Guid AuditEntryId)
 {
@@ -41,11 +41,11 @@ public sealed record CompanySeed(
             insert into team_weekly_off (tenant_id, team_id, from_month, choice, day_of_week) values (@tenant, @team, date '2026-04-01', 'Day', 0);
             insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
               values (@tenant, @line, @member, @team, @pod, 'Manager', 45000, date '2026-04-01');
-            insert into security_groups (tenant_id, id, name, is_system) values (@tenant, @group, 'Admin', true);
-            insert into security_group_permissions (tenant_id, security_group_id, permission_code, scope)
-              values (@tenant, @group, 'members.view', 'Company');
-            insert into security_group_members (tenant_id, security_group_id, member_id)
-              values (@tenant, @group, @member);
+            insert into roles (tenant_id, id, name, is_admin) values (@tenant, @role, 'Admin', true);
+            insert into role_permissions (tenant_id, role_id, permission_code, scope)
+              values (@tenant, @role, 'members.view', 'Company');
+            insert into role_members (tenant_id, role_id, member_id)
+              values (@tenant, @role, @member);
             insert into invitations (tenant_id, id, member_id, email, token_hash, status, expires_at)
               values (@tenant, @invitation, @member, @email, @token_hash, 'Pending', now() + interval '7 days');
             insert into team_target_settings (tenant_id, team_id, from_month, target_multiple, building_from, excellent_from)
@@ -63,7 +63,7 @@ public sealed record CompanySeed(
             ("login", seed.LoginId),
             ("member", seed.MemberId),
             ("line", seed.RosterLineId),
-            ("group", seed.AdminGroupId),
+            ("role", seed.AdminRoleId),
             ("invitation", seed.InvitationId),
             ("audit", seed.AuditEntryId),
             ("email", email),
@@ -80,7 +80,7 @@ public sealed record CompanySeed(
         ("team", TeamId),
         ("pod", PodId),
         ("member", MemberId),
-        ("group", AdminGroupId),
+        ("role", AdminRoleId),
         ("token_hash", RandomTokenHash()),
     ];
 }

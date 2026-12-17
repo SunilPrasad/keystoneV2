@@ -161,22 +161,22 @@ public sealed class SignInTests(DatabaseFixture database) : IDisposable
         hash.Should().NotBe(TestCompany.Hash(TestCompany.Password), "each hash has its own salt");
     }
 
-    [Fact, Trait("AC", "REQ-PLAT-003 AC-9")]
-    public async Task The_setup_command_creates_the_company_its_groups_and_its_first_admin()
+    [Fact, Trait("AC", "REQ-PLAT-003 AC-9"), Trait("AC", "REQ-SETUP-004 AC-2")]
+    public async Task The_setup_command_creates_the_company_its_admin_role_and_its_first_admin()
     {
         var company = await TestCompany.CreateAsync(database, _api.Clock.Now, "  Lisa Home Solutions ");
         await using var connection = await database.OpenSuperuserConnectionAsync();
 
-        var groups = await Sql.ScalarAsync<string>(
+        var roles = await Sql.ScalarAsync<string>(
             connection,
-            "select string_agg(name, ',') from security_groups where tenant_id = @tenant",
+            "select string_agg(name, ',') from roles where tenant_id = @tenant",
             ("tenant", company.TenantId));
-        var adminInAdminGroup = await Sql.CountAsync(
+        var adminInAdminRole = await Sql.CountAsync(
             connection,
             """
-            select count(*) from security_group_members link join security_groups grp
-              on grp.tenant_id = link.tenant_id and grp.id = link.security_group_id
-            where link.member_id = @member and grp.is_system
+            select count(*) from role_members link join roles role
+              on role.tenant_id = link.tenant_id and role.id = link.role_id
+            where link.member_id = @member and role.is_admin
             """,
             ("member", company.AdminMemberId));
         var rosterLines = await Sql.CountAsync(
@@ -184,8 +184,8 @@ public sealed class SignInTests(DatabaseFixture database) : IDisposable
         var name = await Sql.ScalarAsync<string>(
             connection, "select name from company_settings where tenant_id = @tenant", ("tenant", company.TenantId));
 
-        groups!.Split(',').Should().BeEquivalentTo("Admin", "Senior Manager", "ASM", "SE", "SC");
-        adminInAdminGroup.Should().Be(1);
+        roles.Should().Be("Admin", "REQ-SETUP-004 AC-2: a company starts with the Admin role only");
+        adminInAdminRole.Should().Be(1);
         rosterLines.Should().Be(0);
         name.Should().Be("Lisa Home Solutions");
     }

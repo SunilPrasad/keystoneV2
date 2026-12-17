@@ -2,7 +2,6 @@ using System.Text.Json;
 
 using App.Domain.Common;
 using App.Domain.Organisation;
-using App.Domain.Security;
 using App.Domain.Settings;
 using App.Infrastructure.Persistence;
 using App.Infrastructure.Persistence.Entities;
@@ -12,12 +11,15 @@ using Microsoft.EntityFrameworkCore;
 namespace App.Infrastructure.Provisioning;
 
 /// <summary>
-/// Creates a company with its default settings, its ready-made security groups and its first Admin
-/// (REQ-PLAT-003 AC-9). Platform operation: run only by the operator's setup command, on a connection that may
+/// Creates a company with its default settings, the Admin role and its first Admin (REQ-PLAT-003 AC-9). A company
+/// starts with no other roles: it creates its own (REQ-SETUP-004 AC-2). Platform operation: run only by the operator's setup command, on a connection that may
 /// create companies. <paramref name="database"/> must work for <paramref name="tenantId"/>.
 /// </summary>
 public static class CompanyProvisioner
 {
+    /// <summary>The built-in role's fixed name (REQ-SETUP-004).</summary>
+    public const string AdminRoleName = "Admin";
+
     public static async Task<ProvisionedCompany> CreateAsync(
         KeystoneDbContext database,
         Guid tenantId,
@@ -65,34 +67,10 @@ public static class CompanyProvisioner
             DayOfWeek = CompanyDefaults.WeeklyOffDay,
         });
 
-        var adminGroup = new SecurityGroup { Id = Guid.NewGuid(), Name = ReadyMadeGroups.Admin, IsSystem = true };
-        database.SecurityGroups.Add(adminGroup);
-        foreach (var code in await database.Permissions.Select(permission => permission.Code).ToListAsync(cancellationToken))
-        {
-            database.SecurityGroupPermissions.Add(new SecurityGroupPermission
-            {
-                SecurityGroupId = adminGroup.Id,
-                PermissionCode = code,
-                Scope = PermissionScope.Company,
-            });
-        }
-
-        foreach (var (groupName, permissions) in ReadyMadeGroups.Editable)
-        {
-            var group = new SecurityGroup { Id = Guid.NewGuid(), Name = groupName };
-            database.SecurityGroups.Add(group);
-            foreach (var (code, scope) in permissions)
-            {
-                database.SecurityGroupPermissions.Add(new SecurityGroupPermission
-                {
-                    SecurityGroupId = group.Id,
-                    PermissionCode = code,
-                    Scope = scope,
-                });
-            }
-        }
-
-        database.SecurityGroupMembers.Add(new SecurityGroupMember { SecurityGroupId = adminGroup.Id, MemberId = admin.Id });
+        // The Admin role has every permission through IsAdmin, so it stores no permission rows.
+        var adminRole = new Role { Id = Guid.NewGuid(), Name = AdminRoleName, IsAdmin = true };
+        database.Roles.Add(adminRole);
+        database.RoleMembers.Add(new RoleMember { RoleId = adminRole.Id, MemberId = admin.Id });
         await database.SaveChangesAsync(cancellationToken);
 
         var login = new Login

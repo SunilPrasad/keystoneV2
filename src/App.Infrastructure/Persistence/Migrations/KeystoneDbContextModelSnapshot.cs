@@ -594,6 +594,24 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("code");
 
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("area");
+
+                    b.Property<bool>("IsAdminOnly")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_admin_only");
+
+                    b.Property<bool>("IsCompanyOnly")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_company_only");
+
                     b.Property<bool>("IsSensitive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -606,6 +624,10 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
 
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
                     b.HasKey("Code")
                         .HasName("pk_permissions");
 
@@ -614,57 +636,143 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.HasData(
                         new
                         {
-                            Code = "members.view",
+                            Code = "home.view",
+                            Area = "Home",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
                             IsSensitive = false,
-                            Name = "View members"
+                            Name = "View Home",
+                            SortOrder = 10
+                        },
+                        new
+                        {
+                            Code = "deals.view",
+                            Area = "Deals",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
+                            IsSensitive = false,
+                            Name = "View deals",
+                            SortOrder = 20
+                        },
+                        new
+                        {
+                            Code = "deals.close",
+                            Area = "Deals",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
+                            IsSensitive = false,
+                            Name = "Close deals (log a deal)",
+                            SortOrder = 21
+                        },
+                        new
+                        {
+                            Code = "deals.edit",
+                            Area = "Deals",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
+                            IsSensitive = false,
+                            Name = "Edit and delete deals",
+                            SortOrder = 22
+                        },
+                        new
+                        {
+                            Code = "members.view",
+                            Area = "People",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
+                            IsSensitive = false,
+                            Name = "View members",
+                            SortOrder = 30
                         },
                         new
                         {
                             Code = "members.manage",
+                            Area = "People",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
                             IsSensitive = false,
-                            Name = "Add, edit and remove members"
-                        },
-                        new
-                        {
-                            Code = "organisation.manage",
-                            IsSensitive = false,
-                            Name = "Manage teams and pods"
+                            Name = "Manage members",
+                            SortOrder = 31
                         },
                         new
                         {
                             Code = "salaries.view",
+                            Area = "People",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
                             IsSensitive = true,
-                            Name = "View fixed pay"
+                            Name = "View salaries",
+                            SortOrder = 32
                         },
                         new
                         {
-                            Code = "security_groups.manage",
-                            IsSensitive = true,
-                            Name = "Manage security groups and who is in them"
-                        },
-                        new
-                        {
-                            Code = "invitations.manage",
+                            Code = "targets.view",
+                            Area = "Plan",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
                             IsSensitive = false,
-                            Name = "Send and cancel invitations"
-                        },
-                        new
-                        {
-                            Code = "audit_log.view",
-                            IsSensitive = false,
-                            Name = "View the audit log"
-                        },
-                        new
-                        {
-                            Code = "settings.manage",
-                            IsSensitive = false,
-                            Name = "Change company settings"
+                            Name = "View targets",
+                            SortOrder = 40
                         },
                         new
                         {
                             Code = "targets.set",
+                            Area = "Plan",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = false,
                             IsSensitive = false,
-                            Name = "Set targets"
+                            Name = "Set targets",
+                            SortOrder = 41
+                        },
+                        new
+                        {
+                            Code = "organisation.manage",
+                            Area = "Company",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = true,
+                            IsSensitive = false,
+                            Name = "Manage teams and pods",
+                            SortOrder = 50
+                        },
+                        new
+                        {
+                            Code = "invitations.manage",
+                            Area = "Company",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = true,
+                            IsSensitive = false,
+                            Name = "Manage logins",
+                            SortOrder = 51
+                        },
+                        new
+                        {
+                            Code = "settings.manage",
+                            Area = "Company",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = true,
+                            IsSensitive = false,
+                            Name = "Company settings",
+                            SortOrder = 52
+                        },
+                        new
+                        {
+                            Code = "audit_log.view",
+                            Area = "Company",
+                            IsAdminOnly = false,
+                            IsCompanyOnly = true,
+                            IsSensitive = false,
+                            Name = "View change log",
+                            SortOrder = 53
+                        },
+                        new
+                        {
+                            Code = "roles.manage",
+                            Area = "Company",
+                            IsAdminOnly = true,
+                            IsCompanyOnly = true,
+                            IsSensitive = true,
+                            Name = "Manage roles",
+                            SortOrder = 90
                         });
                 });
 
@@ -723,7 +831,7 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.ToTable("pods", (string)null);
                 });
 
-            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.RosterLine", b =>
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Role", b =>
                 {
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -735,9 +843,151 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
-                    b.Property<bool>("CanCloseDeals")
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by");
+
+                    b.Property<bool>("IsAdmin")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
-                        .HasColumnName("can_close_deals");
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_admin");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.HasKey("TenantId", "Id")
+                        .HasName("pk_roles");
+
+                    b.HasIndex("TenantId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_roles_one_admin_role")
+                        .HasFilter("is_admin");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_roles_tenant_id_created_by");
+
+                    b.HasIndex("TenantId", "DeletedBy")
+                        .HasDatabaseName("ix_roles_tenant_id_deleted_by");
+
+                    b.HasIndex("TenantId", "Name")
+                        .IsUnique()
+                        .HasDatabaseName("ux_roles_tenant_id_name")
+                        .HasFilter("deleted_at is null");
+
+                    b.ToTable("roles", (string)null);
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.RoleMember", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("member_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.HasKey("TenantId", "RoleId", "MemberId")
+                        .HasName("pk_role_members");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_role_members_tenant_id_created_by");
+
+                    b.HasIndex("TenantId", "MemberId")
+                        .HasDatabaseName("ix_role_members_tenant_id_member_id");
+
+                    b.ToTable("role_members", (string)null);
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.RolePermission", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("role_id");
+
+                    b.Property<string>("PermissionCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("permission_code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("scope");
+
+                    b.HasKey("TenantId", "RoleId", "PermissionCode")
+                        .HasName("pk_role_permissions");
+
+                    b.HasIndex("PermissionCode")
+                        .HasDatabaseName("ix_role_permissions_permission_code");
+
+                    b.HasIndex("TenantId", "CreatedBy")
+                        .HasDatabaseName("ix_role_permissions_tenant_id_created_by");
+
+                    b.ToTable("role_permissions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_role_permissions_scope", "scope in ('Own', 'Pod', 'Team', 'Company')");
+                        });
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.RosterLine", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -821,152 +1071,6 @@ namespace App.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_roster_position", "position in ('SeniorManager', 'Manager', 'SalesExecutive', 'SalesCoordinator')");
 
                             t.HasCheckConstraint("ck_roster_until_month", "until_month is null or (extract(day from until_month) = 1 and until_month >= from_month)");
-                        });
-                });
-
-            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.SecurityGroup", b =>
-                {
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id")
-                        .HasDefaultValueSql("gen_random_uuid()");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<DateTimeOffset?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("deleted_at");
-
-                    b.Property<Guid?>("DeletedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("deleted_by");
-
-                    b.Property<bool>("IsSystem")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_system");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("name");
-
-                    b.HasKey("TenantId", "Id")
-                        .HasName("pk_security_groups");
-
-                    b.HasIndex("TenantId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_security_groups_one_admin_group")
-                        .HasFilter("is_system");
-
-                    b.HasIndex("TenantId", "CreatedBy")
-                        .HasDatabaseName("ix_security_groups_tenant_id_created_by");
-
-                    b.HasIndex("TenantId", "DeletedBy")
-                        .HasDatabaseName("ix_security_groups_tenant_id_deleted_by");
-
-                    b.HasIndex("TenantId", "Name")
-                        .IsUnique()
-                        .HasDatabaseName("ix_security_groups_tenant_id_name")
-                        .HasFilter("deleted_at is null");
-
-                    b.ToTable("security_groups", (string)null);
-                });
-
-            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.SecurityGroupMember", b =>
-                {
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.Property<Guid>("SecurityGroupId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("security_group_id");
-
-                    b.Property<Guid>("MemberId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("member_id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.HasKey("TenantId", "SecurityGroupId", "MemberId")
-                        .HasName("pk_security_group_members");
-
-                    b.HasIndex("TenantId", "CreatedBy")
-                        .HasDatabaseName("ix_security_group_members_tenant_id_created_by");
-
-                    b.HasIndex("TenantId", "MemberId")
-                        .HasDatabaseName("ix_security_group_members_tenant_id_member_id");
-
-                    b.ToTable("security_group_members", (string)null);
-                });
-
-            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.SecurityGroupPermission", b =>
-                {
-                    b.Property<Guid>("TenantId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("tenant_id");
-
-                    b.Property<Guid>("SecurityGroupId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("security_group_id");
-
-                    b.Property<string>("PermissionCode")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("permission_code");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at")
-                        .HasDefaultValueSql("now()");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<string>("Scope")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("scope");
-
-                    b.HasKey("TenantId", "SecurityGroupId", "PermissionCode")
-                        .HasName("pk_security_group_permissions");
-
-                    b.HasIndex("PermissionCode")
-                        .HasDatabaseName("ix_security_group_permissions_permission_code");
-
-                    b.HasIndex("TenantId", "CreatedBy")
-                        .HasDatabaseName("ix_security_group_permissions_tenant_id_created_by");
-
-                    b.ToTable("security_group_permissions", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_security_group_permissions_scope", "scope in ('Own', 'Pod', 'Team', 'Company')");
                         });
                 });
 
@@ -1457,6 +1561,88 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_pods_teams_tenant_id_team_id");
                 });
 
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.Role", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_roles_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_roles_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DeletedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_roles_members_tenant_id_deleted_by");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.RoleMember", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_members_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_role_members_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "MemberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_members_members_tenant_id_member_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_members_roles_tenant_id_role_id");
+                });
+
+            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.RolePermission", b =>
+                {
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Permission", null)
+                        .WithMany()
+                        .HasForeignKey("PermissionCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_permissions_permissions_permission_code");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_permissions_tenants_tenant_id");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_role_permissions_members_tenant_id_created_by");
+
+                    b.HasOne("App.Infrastructure.Persistence.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_permissions_roles_tenant_id_role_id");
+                });
+
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.RosterLine", b =>
                 {
                     b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
@@ -1498,88 +1684,6 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "TeamId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_roster_pods_tenant_id_team_id_pod_id");
-                });
-
-            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.SecurityGroup", b =>
-                {
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_security_groups_tenants_tenant_id");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId", "CreatedBy")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_security_groups_members_tenant_id_created_by");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId", "DeletedBy")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_security_groups_members_tenant_id_deleted_by");
-                });
-
-            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.SecurityGroupMember", b =>
-                {
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_security_group_members_tenants_tenant_id");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId", "CreatedBy")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_security_group_members_members_tenant_id_created_by");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId", "MemberId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_security_group_members_members_tenant_id_member_id");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.SecurityGroup", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId", "SecurityGroupId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_security_group_members_security_groups_tenant_id_security_g");
-                });
-
-            modelBuilder.Entity("App.Infrastructure.Persistence.Entities.SecurityGroupPermission", b =>
-                {
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Permission", null)
-                        .WithMany()
-                        .HasForeignKey("PermissionCode")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_security_group_permissions_permissions_permission_code");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Tenant", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_security_group_permissions_tenants_tenant_id");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.Member", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId", "CreatedBy")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("fk_security_group_permissions_members_tenant_id_created_by");
-
-                    b.HasOne("App.Infrastructure.Persistence.Entities.SecurityGroup", null)
-                        .WithMany()
-                        .HasForeignKey("TenantId", "SecurityGroupId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_security_group_permissions_security_groups_tenant_id_securi");
                 });
 
             modelBuilder.Entity("App.Infrastructure.Persistence.Entities.TargetOverride", b =>

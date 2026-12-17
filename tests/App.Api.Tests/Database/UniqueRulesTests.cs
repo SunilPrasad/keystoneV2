@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace App.Api.Tests.Database;
 
-/// <summary>AC-3.1 to AC-3.4: names, logins, emails and group links that must be unique.</summary>
+/// <summary>AC-3.1 to AC-3.4: names, logins, emails and role links that must be unique.</summary>
 [Collection(DatabaseCollection.Name)]
 public sealed class UniqueRulesTests(DatabaseFixture database)
 {
@@ -82,14 +82,14 @@ public sealed class UniqueRulesTests(DatabaseFixture database)
     }
 
     [Fact, Trait("AC", "AC-3.1")]
-    public async Task Two_live_security_groups_cannot_share_a_name()
+    public async Task Two_live_roles_cannot_share_a_name()
     {
         var company = await CompanySeed.CreateAsync(database);
         await using var connection = await database.OpenAppConnectionAsync(company.TenantId);
 
         var act = () => Sql.ExecuteAsync(
             connection,
-            "insert into security_groups (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'Admin')",
+            "insert into roles (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'Admin')",
             ("tenant", company.TenantId));
 
         await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
@@ -146,21 +146,21 @@ public sealed class UniqueRulesTests(DatabaseFixture database)
     }
 
     [Fact, Trait("AC", "AC-3.3")]
-    public async Task A_company_has_at_most_one_admin_group()
+    public async Task A_company_has_at_most_one_admin_role()
     {
         var company = await CompanySeed.CreateAsync(database);
         await using var connection = await database.OpenAppConnectionAsync(company.TenantId);
 
         var act = () => Sql.ExecuteAsync(
             connection,
-            "insert into security_groups (tenant_id, id, name, is_system) values (@tenant, gen_random_uuid(), 'Admin 2', true)",
+            "insert into roles (tenant_id, id, name, is_admin) values (@tenant, gen_random_uuid(), 'Admin 2', true)",
             ("tenant", company.TenantId));
 
         await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
     }
 
     [Fact, Trait("AC", "AC-3.4")]
-    public async Task A_permission_appears_once_per_group()
+    public async Task A_permission_appears_once_per_role()
     {
         var company = await CompanySeed.CreateAsync(database);
         await using var connection = await database.OpenAppConnectionAsync(company.TenantId);
@@ -168,26 +168,26 @@ public sealed class UniqueRulesTests(DatabaseFixture database)
         var act = () => Sql.ExecuteAsync(
             connection,
             """
-            insert into security_group_permissions (tenant_id, security_group_id, permission_code, scope)
-              values (@tenant, @group, 'members.view', 'Pod')
+            insert into role_permissions (tenant_id, role_id, permission_code, scope)
+              values (@tenant, @role, 'members.view', 'Pod')
             """,
             ("tenant", company.TenantId),
-            ("group", company.AdminGroupId));
+            ("role", company.AdminRoleId));
 
         await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);
     }
 
     [Fact, Trait("AC", "AC-3.4")]
-    public async Task A_member_appears_once_per_group()
+    public async Task A_member_appears_once_per_role()
     {
         var company = await CompanySeed.CreateAsync(database);
         await using var connection = await database.OpenAppConnectionAsync(company.TenantId);
 
         var act = () => Sql.ExecuteAsync(
             connection,
-            "insert into security_group_members (tenant_id, security_group_id, member_id) values (@tenant, @group, @member)",
+            "insert into role_members (tenant_id, role_id, member_id) values (@tenant, @role, @member)",
             ("tenant", company.TenantId),
-            ("group", company.AdminGroupId),
+            ("role", company.AdminRoleId),
             ("member", company.MemberId));
 
         await act.ShouldBeRefusedWithAsync(PostgresErrorCodes.UniqueViolation);

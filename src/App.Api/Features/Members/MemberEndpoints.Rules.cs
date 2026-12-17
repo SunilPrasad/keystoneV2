@@ -82,7 +82,6 @@ public static partial class MemberEndpoints
         Position = line.Position,
         FixedPay = line.FixedPay,
         InPodPay = line.InPodPay,
-        CanCloseDeals = line.CanCloseDeals,
         FromMonth = from.FirstDay,
         UntilMonth = until?.FirstDay,
     };
@@ -110,7 +109,6 @@ public static partial class MemberEndpoints
         Position = line.Position.ToString(),
         line.FixedPay,
         line.InPodPay,
-        line.CanCloseDeals,
     };
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1862", Justification = "Translated to PostgreSQL lower(), like the unique index.")]

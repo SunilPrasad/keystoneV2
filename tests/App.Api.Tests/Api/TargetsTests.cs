@@ -54,7 +54,6 @@ public sealed class TargetsTests(DatabaseFixture database) : IDisposable
         position,
         fixedPay = pay,
         inPodPay = PositionRules.InPodPayByDefault(position),
-        canCloseDeals = PositionRules.CanCloseDealsByDefault(position),
     };
 
     private static async Task AddAsync(Setup setup, string name, object line)

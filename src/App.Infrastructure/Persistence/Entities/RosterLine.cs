@@ -19,9 +19,6 @@ public sealed class RosterLine : TenantBusinessRecord
     /// <summary>Counted in Pod Pay (REQ-SETUP-003 AC-7). Pre-filled on for the ASM and SEs.</summary>
     public bool InPodPay { get; set; }
 
-    /// <summary>May be recorded as closing a deal. Pre-filled on for the ASM and SEs.</summary>
-    public bool CanCloseDeals { get; set; }
-
     /// <summary>First month the line applies, stored as the 1st of the month.</summary>
     public DateOnly FromMonth { get; set; }
 

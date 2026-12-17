@@ -1,4 +1,5 @@
 using App.Api.Platform.Errors;
+using App.Api.Platform.Permissions;
 using App.Domain.Common;
 using App.Domain.Deals;
 using App.Domain.Organisation;
@@ -63,14 +64,22 @@ public static partial class DealEndpoints
         return Results.Ok(await ReadAsync(context, deal.TeamId, MonthKey.From(deal.DealDate), cancellationToken));
     }
 
-    /// <summary>A deal the viewer may change: one they can see (else 404), from this month (AC-4).</summary>
+    /// <summary>
+    /// A deal the viewer may change: one they can see (else 404), within their "Edit and delete deals" scope (else 403,
+    /// REQ-SETUP-004 AC-9), from this month (REQ-DEAL-001 AC-4).
+    /// </summary>
     private static async Task<(Deal? Deal, IResult? Problem)> FindChangeableAsync(Guid dealId, DealRequestContext context, CancellationToken cancellationToken)
     {
         var deal = await context.Database.Deals.SingleOrDefaultAsync(row => row.Id == dealId, cancellationToken);
         var access = await context.AccessAsync(cancellationToken);
-        if (deal is null || !access.CanSeePod(deal.TeamId, deal.PodId))
+        if (deal is null || !access.CanSee(deal.ClosedByMemberId, deal.TeamId, deal.PodId))
         {
             return (null, ProblemResponses.NotFound(DealNotFoundMessage));
+        }
+
+        if (!access.CanChange(deal.ClosedByMemberId, deal.TeamId, deal.PodId))
+        {
+            return (null, ProblemResponses.Forbidden(ChangeScopeMessage));
         }
 
         var calendar = await context.CalendarAsync(cancellationToken);
@@ -117,22 +126,24 @@ public static partial class DealEndpoints
             return (null, ProblemResponses.Validation("sharePercent", ShareMessage));
         }
 
-        // AC-1, AC-2: the deal counts toward the pod whose deal it is, this month.
+        // AC-1, AC-2: the deal counts toward the pod whose deal it is, this month. REQ-SETUP-004 AC-10: whose deal is
+        // someone with "Close deals" from one of their roles.
         var firstDay = calendar.CurrentMonth.FirstDay;
         var closer = request.ClosedByMemberId is { } closedBy
             ? await context.Database.Roster.AsNoTracking()
-                .Where(line => line.MemberId == closedBy && line.PodId != null && line.CanCloseDeals
+                .Where(line => line.MemberId == closedBy && line.PodId != null
                     && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
                 .Select(line => new { line.MemberId, line.TeamId, PodId = line.PodId!.Value })
                 .FirstOrDefaultAsync(cancellationToken)
             : null;
-        if (closer is null)
+        if (closer is null
+            || !(await PermissionHolders.MemberIdsAsync(context.Database, PermissionCodes.DealsClose, cancellationToken)).Contains(closer.MemberId))
         {
             return (null, ProblemResponses.Validation("closedByMemberId", ClosedByMessage));
         }
 
         var access = await context.AccessAsync(cancellationToken);
-        if (!access.CanLogFor(closer.TeamId, closer.PodId))
+        if (!access.CanLogFor(closer.MemberId, closer.TeamId, closer.PodId))
         {
             return (null, ProblemResponses.Forbidden(ScopeMessage));
         }

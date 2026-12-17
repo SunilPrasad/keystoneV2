@@ -23,7 +23,7 @@ public static partial class MemberEndpoints
             .ToListAsync(cancellationToken);
         var lines = await database.Roster.AsNoTracking()
             .Where(line => line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
-            .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.Position, line.FixedPay, line.InPodPay, line.CanCloseDeals })
+            .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.Position, line.FixedPay, line.InPodPay })
             .ToListAsync(cancellationToken);
 
         // Weekly off this month: the member's own change, else their team's, else the company's (three queries in all).
@@ -68,7 +68,6 @@ public static partial class MemberEndpoints
                 line?.Position,
                 line is not null && access.CanViewPay(placement) ? line.FixedPay : null,
                 line?.InPodPay,
-                line?.CanCloseDeals,
                 MemberWeeklyOffSchedule.DayFor(
                     month,
                     memberDays[member.Id],
@@ -183,8 +182,7 @@ public static partial class MemberEndpoints
                 line.PodId is { } podId ? podNames.GetValueOrDefault(podId) : null,
                 line.Position,
                 canViewPay ? line.FixedPay : null,
-                line.InPodPay,
-                line.CanCloseDeals)).ToList(),
+                line.InPodPay)).ToList(),
             changes,
             warnings);
     }

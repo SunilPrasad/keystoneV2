@@ -7,8 +7,8 @@ using App.Infrastructure.Persistence;
 namespace App.Api.Features.Home;
 
 /// <summary>
-/// REQ-HOME-001 AC-8: a team's Home is for anyone who can see the whole team's members; Pod Pay only for those who
-/// may also see the team's pay. Judged against where the viewer sits this month.
+/// REQ-HOME-001 AC-8: a team's Home is for anyone whose "View Home" covers the whole team (REQ-SETUP-004 AC-9); Pod
+/// Pay only for those who may also see the team's pay. Judged against where the viewer sits this month.
 /// </summary>
 internal sealed class HomeAccess
 {
@@ -31,7 +31,7 @@ internal sealed class HomeAccess
         CancellationToken cancellationToken) =>
         new(
             await ViewerPlacement.InMonthAsync(database, tenant.Required.MemberId, currentMonth, cancellationToken),
-            await permissions.ScopeOfAsync(PermissionCodes.MembersView, cancellationToken),
+            await permissions.ScopeOfAsync(PermissionCodes.HomeView, cancellationToken),
             await permissions.ScopeOfAsync(PermissionCodes.SalariesView, cancellationToken));
 
     public bool CanSeeTeam(Guid teamId) => Covers(_view, teamId);

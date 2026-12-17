@@ -41,9 +41,6 @@ public sealed class PodPayTests
     [InlineData(Position.SalesExecutive, true)]
     [InlineData(Position.SalesCoordinator, false)]
     [InlineData(Position.SeniorManager, false)]
-    public void The_ticks_are_pre_filled_on_for_the_asm_and_ses(Position position, bool on)
-    {
+    public void In_pod_pay_is_pre_filled_on_for_the_asm_and_ses(Position position, bool on) =>
         PositionRules.InPodPayByDefault(position).Should().Be(on);
-        PositionRules.CanCloseDealsByDefault(position).Should().Be(on);
-    }
 }

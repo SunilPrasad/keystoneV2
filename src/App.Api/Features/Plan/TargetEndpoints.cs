@@ -29,7 +29,7 @@ public static partial class TargetEndpoints
     public static IEndpointRouteBuilder MapTargetEndpoints(this IEndpointRouteBuilder app)
     {
         var targets = app.MapGroup("/api/targets");
-        targets.MapGet("/", GetAsync).RequirePermission(PermissionCodes.MembersView, ViewDeniedMessage);
+        targets.MapGet("/", GetAsync).RequirePermission(PermissionCodes.TargetsView, ViewDeniedMessage);
         targets.MapPut("/pods/{podId:guid}/override", SetPodOverrideAsync).RequirePermission(PermissionCodes.TargetsSet, SetDeniedMessage);
         targets.MapPut("/teams/{teamId:guid}/override", SetTeamOverrideAsync).RequirePermission(PermissionCodes.TargetsSet, SetDeniedMessage);
         targets.MapPut("/teams/{teamId:guid}/settings", ChangeSettingsAsync).RequirePermission(PermissionCodes.TargetsSet, SetDeniedMessage);

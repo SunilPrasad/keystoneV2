@@ -43,7 +43,6 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         position,
         fixedPay = pay,
         inPodPay = inPodPay ?? PositionRules.InPodPayByDefault(position),
-        canCloseDeals = PositionRules.CanCloseDealsByDefault(position),
     };
 
     private static async Task<MemberDetail> AddAsync(
@@ -183,7 +182,6 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         line.Position.Should().Be(Position.Manager);
         line.FixedPay.Should().Be(40_000m);
         line.InPodPay.Should().BeTrue();
-        line.CanCloseDeals.Should().BeTrue();
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003 AC-3")]
@@ -457,8 +455,8 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         var rows = (await ListAsync(setup.Admin)).Members;
 
         rows.Single(row => row.Name == "Rahul").Should().Match<MemberRow>(row =>
-            row.InPodPay == true && row.CanCloseDeals == true && row.WeeklyOffDay == DayOfWeek.Sunday && row.JoinedDate == new DateOnly(2026, 12, 1));
-        rows.Single(row => row.Name == "Sana").Should().Match<MemberRow>(row => row.InPodPay == false && row.CanCloseDeals == false);
+            row.InPodPay == true && row.WeeklyOffDay == DayOfWeek.Sunday && row.JoinedDate == new DateOnly(2026, 12, 1));
+        rows.Single(row => row.Name == "Sana").Should().Match<MemberRow>(row => row.InPodPay == false);
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003b AC-3")]
@@ -486,7 +484,7 @@ public sealed class MembersTests(DatabaseFixture database) : IDisposable
         detail.Changes.Where(change => change.Kind is MemberChangeKind.RemovedFromPod or MemberChangeKind.RemovedFromCompany)
             .Should().OnlyContain(change => change.FromMonth == "2027-01" && change.Items.Count == 0, "both take effect from next month");
         detail.Changes.Single(change => change.Kind == MemberChangeKind.Added).Items.Select(item => item.Field)
-            .Should().Equal("joined", "team", "pod", "position", "pay", "inPodPay", "canCloseDeals");
+            .Should().Equal("joined", "team", "pod", "position", "pay", "inPodPay");
     }
 
     [Fact, Trait("AC", "REQ-SETUP-003b AC-4")]
