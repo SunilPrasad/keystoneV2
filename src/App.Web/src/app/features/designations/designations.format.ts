@@ -20,9 +20,3 @@ export const suggestedDesignations = [
   'Sales Manager',
   'Senior Sales Manager',
 ];
-
-/** The suggestions the company doesn't have yet, ignoring capitals. */
-export function missingSuggestions(names: string[]): string[] {
-  const taken = new Set(names.map((name) => name.trim().toLowerCase()));
-  return suggestedDesignations.filter((name) => !taken.has(name.toLowerCase()));
-}

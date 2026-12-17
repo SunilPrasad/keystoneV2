@@ -1,4 +1,4 @@
-import { deleteText, missingSuggestions } from './designations.format';
+import { deleteText } from './designations.format';
 
 describe('designation words (REQ-SETUP-008 AC-4)', () => {
   it('says how many people are left without the designation', () => {
@@ -9,13 +9,5 @@ describe('designation words (REQ-SETUP-008 AC-4)', () => {
     expect(deleteText({ id: 'd', name: 'SE', people: 4 })).toBe(
       '4 people have this designation. They will be left without one.',
     );
-  });
-
-  it('suggests only the common titles the company does not have yet, ignoring capitals', () => {
-    const missing = missingSuggestions(['sales executive', 'Team Leader']);
-
-    expect(missing).toContain('Sales Coordinator');
-    expect(missing).not.toContain('Sales Executive');
-    expect(missing).not.toContain('Team Leader');
   });
 });
