@@ -42,24 +42,29 @@ public sealed class TeamsTests(DatabaseFixture database) : IDisposable
         return (await ReadAsync(response)).Teams.Single(team => team.Id == teamId).Pods.Single(pod => pod.Name == name);
     }
 
-    /// <summary>Puts a new person on the roster in a team (and pod, unless a Senior Manager) for the given months.</summary>
+    /// <summary>Puts a new person, with an optional designation, on the roster in a team (and pod, if any) for the given months.</summary>
     private async Task AddRosterLineAsync(
-        TestCompany company, Guid teamId, Guid? podId, string fromMonth, string? untilMonth, string position = "SalesExecutive")
+        TestCompany company, Guid teamId, Guid? podId, string fromMonth, string? untilMonth, string name = "Ravi", string? designation = null)
     {
         await using var connection = await database.OpenSuperuserConnectionAsync();
         await Sql.ExecuteAsync(
             connection,
             """
-            with member as (
-              insert into members (tenant_id, id, name, email, joined_date) values (@tenant, gen_random_uuid(), 'Ravi', gen_random_uuid() || '@example.com', date '2026-04-01')
+            with designation as (
+              insert into designations (tenant_id, id, name) select @tenant, gen_random_uuid(), @designation::text where @designation::text is not null
+              returning id),
+            member as (
+              insert into members (tenant_id, id, name, email, joined_date, designation_id)
+                values (@tenant, gen_random_uuid(), @name, gen_random_uuid() || '@example.com', date '2026-04-01', (select id from designation))
               returning id)
-            insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month, until_month)
-              select @tenant, gen_random_uuid(), member.id, @team, @pod::uuid, @position, 25000, @from::date, @until::date from member
+            insert into roster (tenant_id, id, member_id, team_id, pod_id, fixed_pay, from_month, until_month)
+              select @tenant, gen_random_uuid(), member.id, @team, @pod::uuid, 25000, @from::date, @until::date from member
             """,
             ("tenant", company.TenantId),
             ("team", teamId),
             ("pod", (object?)podId ?? DBNull.Value),
-            ("position", position),
+            ("name", name),
+            ("designation", (object?)designation ?? DBNull.Value),
             ("from", fromMonth + "-01"),
             ("until", untilMonth is null ? DBNull.Value : untilMonth + "-01"));
     }
@@ -276,12 +281,12 @@ public sealed class TeamsTests(DatabaseFixture database) : IDisposable
     }
 
     [Fact, Trait("AC", "REQ-SETUP-002 AC-6")]
-    public async Task A_team_cannot_be_removed_while_anyone_including_its_senior_manager_is_on_its_roster()
+    public async Task A_team_cannot_be_removed_while_anyone_including_someone_in_no_pod_is_on_its_roster()
     {
         var (company, admin) = await SignedInAdminAsync();
         using var _ = admin;
         var team = await AddTeamAsync(admin, "Rentals");
-        await AddRosterLineAsync(company, team.Id, null, "2026-04", untilMonth: null, position: "SeniorManager");
+        await AddRosterLineAsync(company, team.Id, null, "2026-04", untilMonth: null);
 
         var remove = await admin.DeleteAsync($"/api/teams/{team.Id}");
 
@@ -346,21 +351,21 @@ public sealed class TeamsTests(DatabaseFixture database) : IDisposable
         ]);
     }
 
-    [Fact, Trait("AC", "REQ-SETUP-003")]
-    public async Task Each_pod_lists_its_members_this_month_asm_first_without_pay()
+    [Fact, Trait("AC", "REQ-SETUP-008 AC-5")]
+    public async Task Each_pod_lists_its_members_this_month_by_name_with_their_designation_without_pay()
     {
         var (company, admin) = await SignedInAdminAsync();
         using var _ = admin;
         var team = await AddTeamAsync(admin, "Rentals");
         var podA = team.Pods.Single().Id;
-        await AddRosterLineAsync(company, team.Id, podA, "2026-04", null);
-        await AddRosterLineAsync(company, team.Id, podA, "2026-04", null, "Manager");
-        await AddRosterLineAsync(company, team.Id, podA, "2026-04", "2026-11");
+        await AddRosterLineAsync(company, team.Id, podA, "2026-04", null, "Sana");
+        await AddRosterLineAsync(company, team.Id, podA, "2026-04", null, "Priya", "Sales Executive");
+        await AddRosterLineAsync(company, team.Id, podA, "2026-04", "2026-11", "Gone");
 
         var json = await (await admin.GetAsync("/api/teams")).Content.ReadAsStringAsync();
         var pod = (await ReadAsync(await admin.GetAsync("/api/teams"))).Teams.Single().Pods.Single();
 
-        pod.Members.Select(member => member.Position).Should().Equal(Position.Manager, Position.SalesExecutive);
+        pod.Members.Select(member => (member.Name, member.Designation)).Should().Equal(("Priya", "Sales Executive"), ("Sana", null));
         json.Should().NotContain("fixedPay").And.NotContain("25000");
     }
 }

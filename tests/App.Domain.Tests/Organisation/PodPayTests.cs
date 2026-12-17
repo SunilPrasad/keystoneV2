@@ -11,9 +11,9 @@ public sealed class PodPayTests
     {
         PodPayLine[] pod =
         [
-            new(Position.Manager, 45_000m, InPodPay: true),
-            new(Position.SalesExecutive, 25_000m, InPodPay: true),
-            new(Position.SalesCoordinator, 18_000m, InPodPay: false),
+            new(45_000m, InPodPay: true),
+            new(25_000m, InPodPay: true),
+            new(18_000m, InPodPay: false),
         ];
 
         PodPay.For(pod).Should().Be(70_000m);
@@ -22,8 +22,8 @@ public sealed class PodPayTests
     [Fact, Trait("AC", "REQ-SETUP-003 AC-8")]
     public void Someone_counted_with_no_fixed_pay_adds_nothing()
     {
-        PodPay.AddsNothing(new PodPayLine(Position.SalesExecutive, 0m, InPodPay: true)).Should().BeTrue();
-        PodPay.AddsNothing(new PodPayLine(Position.SalesCoordinator, 0m, InPodPay: false)).Should().BeFalse();
+        PodPay.AddsNothing(new PodPayLine(0m, InPodPay: true)).Should().BeTrue();
+        PodPay.AddsNothing(new PodPayLine(0m, InPodPay: false)).Should().BeFalse();
     }
 
     [Theory, Trait("AC", "REQ-SETUP-003 AC-3")]
@@ -35,12 +35,4 @@ public sealed class PodPayTests
     {
         PodPay.IsValidFixedPay(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture)).Should().Be(valid);
     }
-
-    [Theory]
-    [InlineData(Position.Manager, true)]
-    [InlineData(Position.SalesExecutive, true)]
-    [InlineData(Position.SalesCoordinator, false)]
-    [InlineData(Position.SeniorManager, false)]
-    public void In_pod_pay_is_pre_filled_on_for_the_asm_and_ses(Position position, bool on) =>
-        PositionRules.InPodPayByDefault(position).Should().Be(on);
 }

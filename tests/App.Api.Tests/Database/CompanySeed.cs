@@ -39,9 +39,10 @@ public sealed record CompanySeed(
             insert into company_weekly_off (tenant_id, from_month, day_of_week) values (@tenant, date '2026-04-01', 2);
             insert into member_weekly_off (tenant_id, member_id, from_month, choice, day_of_week) values (@tenant, @member, date '2026-04-01', 'Day', 0);
             insert into team_weekly_off (tenant_id, team_id, from_month, choice, day_of_week) values (@tenant, @team, date '2026-04-01', 'Day', 0);
-            insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
-              values (@tenant, @line, @member, @team, @pod, 'Manager', 45000, date '2026-04-01');
+            insert into roster (tenant_id, id, member_id, team_id, pod_id, fixed_pay, in_pod_pay, from_month)
+              values (@tenant, @line, @member, @team, @pod, 45000, true, date '2026-04-01');
             insert into roles (tenant_id, id, name, is_admin) values (@tenant, @role, 'Admin', true);
+            insert into designations (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'Sales Executive');
             insert into role_permissions (tenant_id, role_id, permission_code, scope)
               values (@tenant, @role, 'members.view', 'Company');
             insert into role_members (tenant_id, role_id, member_id)

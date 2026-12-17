@@ -42,6 +42,15 @@ internal sealed class PermissionConfiguration : IEntityTypeConfiguration<Permiss
                 IsSensitive = true,
                 IsCompanyOnly = true,
                 IsAdminOnly = true,
+            },
+            new Permission
+            {
+                Code = "designations.manage",
+                Name = "Manage designations",
+                Area = "Company",
+                SortOrder = 91,
+                IsCompanyOnly = true,
+                IsAdminOnly = true,
             });
     }
 }

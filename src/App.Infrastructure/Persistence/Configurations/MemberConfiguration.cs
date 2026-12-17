@@ -24,6 +24,12 @@ internal sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         builder.Property(member => member.Name).HasMaxLength(200);
         builder.Property(member => member.Email).HasMaxLength(320);
 
+        // REQ-SETUP-008: the foreign key includes tenant_id, so it can only be a designation of the same company.
+        builder.HasOne<Designation>()
+            .WithMany()
+            .HasForeignKey(member => new { member.TenantId, member.DesignationId })
+            .OnDelete(DeleteBehavior.Restrict);
+
         // The unique email index ignores capitals, so it is created in SQL in the migration:
         // ux_members_tenant_id_lower_email on (tenant_id, lower(email)).
     }

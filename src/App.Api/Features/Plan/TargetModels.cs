@@ -40,7 +40,6 @@ public sealed record TargetSettingsChangeResponse(
 public sealed record PodTargetResponse(
     Guid PodId,
     string PodName,
-    string? AsmName,
     decimal? PodPay,
     decimal Computed,
     decimal? Override,

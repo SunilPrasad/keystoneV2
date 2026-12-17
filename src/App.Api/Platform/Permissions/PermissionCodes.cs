@@ -17,4 +17,7 @@ public static class PermissionCodes
     public const string SettingsManage = "settings.manage";
     public const string AuditLogView = "audit_log.view";
     public const string RolesManage = "roles.manage";
+
+    /// <summary>REQ-SETUP-008: Admin-only, never offered to other roles.</summary>
+    public const string DesignationsManage = "designations.manage";
 }

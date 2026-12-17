@@ -1,11 +1,11 @@
 namespace App.Domain.Organisation;
 
 /// <summary>One roster line as Pod Pay sees it for a month.</summary>
-public readonly record struct PodPayLine(Position Position, decimal FixedPay, bool InPodPay);
+public readonly record struct PodPayLine(decimal FixedPay, bool InPodPay);
 
 /// <summary>
 /// Pod Pay (glossary, REQ-SETUP-003 AC-7): the total fixed pay of a pod's lines with "In Pod Pay" ticked, for one
-/// month. Always calculated, never stored. Example: ASM 45,000 + SE 25,000 = 70,000; an SC isn't included.
+/// month. Always calculated, never stored. Example: 45,000 + 25,000 ticked = 70,000; 18,000 not ticked isn't included.
 /// </summary>
 public static class PodPay
 {

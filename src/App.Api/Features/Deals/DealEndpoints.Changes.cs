@@ -150,7 +150,7 @@ public static partial class DealEndpoints
 
         if (request.CoordinatorMemberId is { } coordinator
             && !await context.Database.Roster.AsNoTracking().AnyAsync(
-                line => line.MemberId == coordinator && line.TeamId == closer.TeamId && line.Position == Position.SalesCoordinator
+                line => line.MemberId == coordinator && line.TeamId == closer.TeamId
                     && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay),
                 cancellationToken))
         {

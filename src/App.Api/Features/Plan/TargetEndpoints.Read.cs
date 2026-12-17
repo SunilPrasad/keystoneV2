@@ -67,7 +67,6 @@ public static partial class TargetEndpoints
             .Select(pod => new PodTargetResponse(
                 pod.PodId,
                 pod.PodName,
-                pod.AsmName,
                 access.CanViewPodPay(chosen.Id, pod.PodId) ? pod.PodPay : null,
                 pod.Computed,
                 pod.Override,

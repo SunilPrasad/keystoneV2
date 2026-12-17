@@ -1,4 +1,3 @@
-using App.Domain.Organisation;
 using App.Infrastructure.Persistence.Entities;
 
 using Microsoft.EntityFrameworkCore;
@@ -12,12 +11,8 @@ internal sealed class RosterLineConfiguration : IEntityTypeConfiguration<RosterL
     {
         builder.ToTable("roster", table =>
         {
-            table.HasCheckConstraint("ck_roster_position", SqlChecks.EnumValues<Position>("position"));
-
-            // AC-2.3: a Senior Manager has no pod; every other position has one.
-            table.HasCheckConstraint(
-                "ck_roster_pod_by_position",
-                $"(position = '{nameof(Position.SeniorManager)}') = (pod_id is null)");
+            // REQ-SETUP-008 AC-6: only someone in a pod counts toward Pod Pay.
+            table.HasCheckConstraint("ck_roster_in_pod_pay_needs_pod", "not in_pod_pay or pod_id is not null");
 
             // AC-2.4: months are stored as their 1st day, and the end is not before the start.
             table.HasCheckConstraint("ck_roster_from_month", SqlChecks.FirstOfMonth("from_month"));
@@ -29,7 +24,6 @@ internal sealed class RosterLineConfiguration : IEntityTypeConfiguration<RosterL
             table.HasCheckConstraint("ck_roster_fixed_pay", "fixed_pay >= 0");
         });
 
-        builder.Property(line => line.Position).HasConversion<string>().HasMaxLength(30);
         builder.Property(line => line.FixedPay).HasPrecision(14, 2);
 
         builder.HasOne<Member>()
@@ -55,7 +49,6 @@ internal sealed class RosterLineConfiguration : IEntityTypeConfiguration<RosterL
         // Pod Pay and target for a month.
         builder.HasIndex(line => new { line.TenantId, line.PodId, line.FromMonth });
 
-        // AC-2.1 and AC-2.2 (no overlapping roster lines, one Manager per pod per month) are exclusion
-        // constraints, created in SQL in the migration.
+        // AC-2.1 (no overlapping roster lines) is an exclusion constraint, created in SQL in the migration.
     }
 }

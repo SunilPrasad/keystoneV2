@@ -39,7 +39,7 @@ public static partial class MemberEndpoints
         }
 
         var database = context.Database;
-        if (await LineProblemAsync(database, member.Id, request.Line, from, null, cancellationToken) is { } lineProblem)
+        if (await LineProblemAsync(database, request.Line, cancellationToken) is { } lineProblem)
         {
             return lineProblem;
         }

@@ -46,18 +46,25 @@ public static partial class MemberEndpoints
             return ProblemResponses.Conflict(EmailTakenMessage(email));
         }
 
+        var (designation, designationProblem) = await DesignationAsync(database, request.DesignationId, cancellationToken);
+        if (designationProblem is not null)
+        {
+            return designationProblem;
+        }
+
         var member = new Member
         {
             Id = Guid.NewGuid(),
             Name = MemberRules.NormaliseName(request.Name)!,
             Email = email,
             JoinedDate = month.FirstDay,
+            DesignationId = request.DesignationId,
         };
         database.Members.Add(member);
         RosterLine? line = null;
         if (request.FirstLine is { } first)
         {
-            if (await LineProblemAsync(database, member.Id, first, start, null, cancellationToken) is { } lineProblem)
+            if (await LineProblemAsync(database, first, cancellationToken) is { } lineProblem)
             {
                 return lineProblem;
             }
@@ -71,11 +78,14 @@ public static partial class MemberEndpoints
             member.Name,
             member.Email,
             member.JoinedDate,
+            member.DesignationId,
+            Designation = designation,
             FirstLine = line is null ? null : Snapshot(line),
         });
         return await SaveAsync(context, member, StatusCodes.Status201Created, EmailTakenMessage(email), cancellationToken);
     }
 
+    /// <summary>Changes name, email and designation. REQ-SETUP-008 AC-3: the designation has no history.</summary>
     private static async Task<IResult> UpdateAsync(Guid memberId, UpdateMemberRequest request, MemberRequest context, CancellationToken cancellationToken)
     {
         var (member, problem) = await context.FindManagedAsync(memberId, cancellationToken);
@@ -91,7 +101,7 @@ public static partial class MemberEndpoints
 
         var name = MemberRules.NormaliseName(request.Name)!;
         var email = MemberRules.NormaliseEmail(request.Email)!;
-        if (name == member!.Name && email == member.Email)
+        if (name == member!.Name && email == member.Email && request.DesignationId == member.DesignationId)
         {
             return Results.Ok(await ReadDetailAsync(context, member, cancellationToken));
         }
@@ -101,9 +111,23 @@ public static partial class MemberEndpoints
             return ProblemResponses.Conflict(EmailTakenMessage(email));
         }
 
-        context.Audit.Add("member.updated", "member", member.Id, new { member.Name, member.Email }, new { Name = name, Email = email });
+        var (designation, designationProblem) = await DesignationAsync(context.Database, request.DesignationId, cancellationToken);
+        if (designationProblem is not null)
+        {
+            return designationProblem;
+        }
+
+        // REQ-SETUP-008 AC-8: a change of designation is in the audit log with the rest, by id and by name.
+        var (oldDesignation, _) = await DesignationAsync(context.Database, member.DesignationId, cancellationToken);
+        context.Audit.Add(
+            "member.updated",
+            "member",
+            member.Id,
+            new { member.Name, member.Email, member.DesignationId, Designation = oldDesignation },
+            new { Name = name, Email = email, request.DesignationId, Designation = designation });
         member.Name = name;
         member.Email = email;
+        member.DesignationId = request.DesignationId;
         return await SaveAsync(context, member, StatusCodes.Status200OK, EmailTakenMessage(email), cancellationToken);
     }
 }

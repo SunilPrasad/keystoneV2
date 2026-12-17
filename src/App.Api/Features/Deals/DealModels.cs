@@ -53,8 +53,8 @@ public sealed record DealFormOptions(
 
 public sealed record DealTypeOption(DealType Type, string Label, decimal DefaultSharePercent);
 
-/// <summary>A person to pick; PodName is their pod this month, if any.</summary>
-public sealed record DealPersonOption(Guid MemberId, string Name, string? PodName);
+/// <summary>A person to pick; PodName is their pod this month, if any, and Designation their label (REQ-SETUP-008 AC-5).</summary>
+public sealed record DealPersonOption(Guid MemberId, string Name, string? PodName, string? Designation);
 
 /// <summary>
 /// Log or change a deal. The pod comes from whose deal it is; net brokerage is worked out from gross and share.
