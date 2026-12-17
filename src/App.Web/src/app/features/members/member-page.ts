@@ -37,6 +37,8 @@ import {
 } from './member-format';
 import { MembersApi } from './members.api';
 import { MemberDetail, MemberWeeklyOffChoice, RosterLine, TeamOption } from './members.models';
+import { Session } from '../../core/session';
+import { MemberRoles } from '../roles/member-roles';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
 
 type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
@@ -60,6 +62,7 @@ type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
     HlmNativeSelectImports,
     PageHeader,
     RosterLineFields,
+    MemberRoles,
   ],
   providers: [
     provideIcons({
@@ -76,6 +79,9 @@ type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
 export class MemberPage implements OnInit {
   private readonly api = inject(MembersApi);
   private readonly route = inject(ActivatedRoute);
+
+  /** REQ-SETUP-004: only Admins see and change a member's roles. */
+  protected readonly canManageRoles = inject(Session).can('roles.manage');
 
   protected readonly member = signal<MemberDetail | null>(null);
   protected readonly teams = signal<TeamOption[]>([]);

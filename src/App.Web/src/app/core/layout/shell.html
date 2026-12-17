@@ -53,7 +53,18 @@
     </header>
 
     <main class="mx-auto w-full max-w-5xl flex-1 px-5 py-6 pb-28 md:px-10 md:py-8 md:pb-8">
-      <router-outlet />
+      @if (hasNoAccess()) {
+        <section
+          class="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-card border border-border bg-surface px-6 py-12 text-center"
+          aria-label="No access"
+        >
+          <ng-icon name="lucideShieldCheck" size="28" class="text-text-muted" aria-hidden="true" />
+          <h1 class="text-lg font-semibold">You don't have any access yet</h1>
+          <p class="text-body text-text-muted">Ask your Admin to give you a role.</p>
+        </section>
+      } @else {
+        <router-outlet />
+      }
     </main>
   </div>
 

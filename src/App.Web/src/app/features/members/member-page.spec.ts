@@ -31,7 +31,6 @@ const rahul: MemberDetail = {
       position: 'Manager',
       fixedPay: 45000,
       inPodPay: true,
-      canCloseDeals: true,
     },
     {
       id: 'l1',
@@ -44,7 +43,6 @@ const rahul: MemberDetail = {
       position: 'Manager',
       fixedPay: 40000,
       inPodPay: true,
-      canCloseDeals: true,
     },
   ],
   changes: [
@@ -171,7 +169,6 @@ describe('MemberPage (REQ-SETUP-003)', () => {
         position: 'Manager',
         fixedPay: 50000,
         inPodPay: true,
-        canCloseDeals: true,
       },
     });
   });

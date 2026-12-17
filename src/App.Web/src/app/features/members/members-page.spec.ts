@@ -23,7 +23,6 @@ const screen: Members = {
       position: 'Manager',
       fixedPay: 45000,
       inPodPay: true,
-      canCloseDeals: true,
       weeklyOffDay: 'Sunday',
       isMe: false,
       canManage: true,
@@ -41,7 +40,6 @@ const screen: Members = {
       position: 'SeniorManager',
       fixedPay: 90000,
       inPodPay: false,
-      canCloseDeals: false,
       weeklyOffDay: 'Tuesday',
       isMe: false,
       canManage: true,
@@ -59,7 +57,6 @@ const screen: Members = {
       position: 'SalesExecutive',
       fixedPay: 0,
       inPodPay: true,
-      canCloseDeals: true,
       weeklyOffDay: 'Tuesday',
       isMe: false,
       canManage: true,
@@ -159,7 +156,6 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     const text = page(await renderRentals()).textContent ?? '';
 
     expect(text).toContain('In Pod Pay');
-    expect(text).toContain('Can close deals');
     expect(text).toContain('Sunday');
     expect(text).not.toContain('1 Apr 2026'); // the joining date is on the member's page
     expect(text).not.toContain('rahul@example.com');
@@ -227,7 +223,6 @@ describe('MembersPage (REQ-SETUP-003)', () => {
         position: 'SalesCoordinator',
         fixedPay: 18000,
         inPodPay: false,
-        canCloseDeals: false,
       },
       startMonth: '2027-01',
     });

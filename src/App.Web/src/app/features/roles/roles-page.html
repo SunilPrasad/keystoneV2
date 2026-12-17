@@ -1,0 +1,50 @@
+<app-page-header title="Roles" crumb="Team setup" />
+
+@if (loadError(); as message) {
+  <app-error-alert [message]="message" />
+} @else if (roles(); as screen) {
+  <div class="flex flex-col gap-6">
+    <form
+      class="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 md:p-7"
+      (submit)="$event.preventDefault(); addRole()"
+    >
+      <label hlmLabel for="new-role" class="text-text-secondary">Add a role</label>
+      <div class="flex gap-2">
+        <input
+          hlmInput
+          id="new-role"
+          [formControl]="newRole"
+          maxlength="100"
+          placeholder="For example Pod Manager"
+          class="h-11 flex-1 text-body"
+        />
+        <button hlmBtn type="submit" class="h-11 px-5 text-body" [disabled]="busy()">
+          <ng-icon name="lucidePlus" size="18" aria-hidden="true" />
+          Add role
+        </button>
+      </div>
+      <p class="text-sm text-text-muted">
+        A role is a set of accesses in your company's own words. Give people one or more roles;
+        their accesses add up.
+      </p>
+      <app-error-alert [message]="addError()" />
+    </form>
+
+    @for (role of screen.roles; track role.id) {
+      <app-role-card
+        [role]="role"
+        [accesses]="screen.accesses"
+        [people]="screen.people"
+        [myMemberId]="me()?.memberId ?? ''"
+        (changed)="roles.set($event)"
+      />
+    }
+    @if (screen.roles.length === 1) {
+      <p class="text-center text-sm text-text-muted">
+        Only the Admin role so far. Add your company's first role above.
+      </p>
+    }
+  </div>
+} @else {
+  <p class="text-body text-text-muted">Loading roles…</p>
+}
