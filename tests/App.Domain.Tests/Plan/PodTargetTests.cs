@@ -58,7 +58,7 @@ public sealed class PodTargetTests
     public void Zone_limits_must_rise(string multiple, string building, string excellent, bool valid)
     {
         var culture = System.Globalization.CultureInfo.InvariantCulture;
-        PodTarget.IsValid(new TargetSettings(decimal.Parse(multiple, culture), decimal.Parse(building, culture), decimal.Parse(excellent, culture)))
+        PodTarget.IsValid(new TargetSettings(decimal.Parse(multiple, culture), decimal.Parse(building, culture), decimal.Parse(excellent, culture), 20_000m))
             .Should().Be(valid);
     }
 
@@ -67,8 +67,8 @@ public sealed class PodTargetTests
     {
         var changes = new[]
         {
-            new TargetSettingsChange(MonthKey.Parse("2027-02"), new TargetSettings(8m, 6m, 11m)),
-            new TargetSettingsChange(MonthKey.Parse("2027-05"), new TargetSettings(9m, 6m, 12m)),
+            new TargetSettingsChange(MonthKey.Parse("2027-02"), new TargetSettings(8m, 6m, 11m, 20_000m)),
+            new TargetSettingsChange(MonthKey.Parse("2027-05"), new TargetSettings(9m, 6m, 12m, 25_000m)),
         };
 
         PodTarget.SettingsFor(MonthKey.Parse("2027-01"), changes).Should().Be(Defaults);

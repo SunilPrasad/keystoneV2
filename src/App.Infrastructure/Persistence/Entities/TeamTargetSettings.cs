@@ -16,4 +16,7 @@ public sealed class TeamTargetSettings : TenantOwnedEntity
     public decimal BuildingFrom { get; set; }
 
     public decimal ExcellentFrom { get; set; }
+
+    /// <summary>REQ-HOME-001 AC-5: the net brokerage a deal is planned at, in rupees.</summary>
+    public decimal PlanningNetPerDeal { get; set; }
 }

@@ -114,15 +114,20 @@ public static partial class TargetEndpoints
             return ProblemResponses.Validation("fromMonth", PastMonthMessage);
         }
 
-        var wanted = new TargetSettings(request.TargetMultiple, request.BuildingFrom, request.ExcellentFrom);
+        var database = context.Database;
+        var rows = await database.TeamTargetSettings.Where(row => row.TeamId == teamId).ToListAsync(cancellationToken);
+        var before = PodTarget.SettingsFor(fromMonth, rows.Select(TeamTargets.ToDomain));
+        var wanted = new TargetSettings(
+            request.TargetMultiple, request.BuildingFrom, request.ExcellentFrom, request.PlanningNetPerDeal ?? before.PlanningNetPerDeal);
+        if (!PodTarget.IsValidPlanningNetPerDeal(wanted.PlanningNetPerDeal))
+        {
+            return ProblemResponses.Validation("planningNetPerDeal", PlanningNetMessage);
+        }
+
         if (!PodTarget.IsValid(wanted))
         {
             return ProblemResponses.Validation("targetMultiple", SettingsMessage);
         }
-
-        var database = context.Database;
-        var rows = await database.TeamTargetSettings.Where(row => row.TeamId == teamId).ToListAsync(cancellationToken);
-        var before = PodTarget.SettingsFor(fromMonth, rows.Select(TeamTargets.ToDomain));
         if (before == wanted)
         {
             return Results.Ok(await ReadAsync(context, teamId, fromMonth, cancellationToken));
@@ -138,6 +143,7 @@ public static partial class TargetEndpoints
         existing.TargetMultiple = wanted.Multiple;
         existing.BuildingFrom = wanted.BuildingFrom;
         existing.ExcellentFrom = wanted.ExcellentFrom;
+        existing.PlanningNetPerDeal = wanted.PlanningNetPerDeal;
         context.Audit.Add("target.settings_changed", "team", teamId, Snapshot(team!.Name, fromMonth, before), Snapshot(team.Name, fromMonth, wanted));
         await database.SaveChangesAsync(cancellationToken);
         return Results.Ok(await ReadAsync(context, teamId, fromMonth, cancellationToken));

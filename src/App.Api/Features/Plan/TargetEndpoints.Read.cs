@@ -85,10 +85,12 @@ public static partial class TargetEndpoints
             target.Settings.Multiple,
             target.Settings.BuildingFrom,
             target.Settings.ExcellentFrom,
+            target.Settings.PlanningNetPerDeal,
             target.SettingsChange?.FromMonth.ToString(),
             access.CanSetTeam(chosen.Id),
             [.. changes.Where(change => change.FromMonth > month).Select(change =>
-                new TargetSettingsChangeResponse(change.FromMonth.ToString(), change.Settings.Multiple, change.Settings.BuildingFrom, change.Settings.ExcellentFrom))]);
+                new TargetSettingsChangeResponse(
+                    change.FromMonth.ToString(), change.Settings.Multiple, change.Settings.BuildingFrom, change.Settings.ExcellentFrom, change.Settings.PlanningNetPerDeal))]);
 
         return new TargetsResponse(currentMonth.ToString(), month.ToString(), editable, visibleTeams, chosen.Id, teamTarget, settingsResponse, rows);
     }

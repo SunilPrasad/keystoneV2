@@ -5,11 +5,16 @@ namespace App.Domain.Plan;
 /// <summary>
 /// A team's target settings (REQ-PLAN-001 AC-6), as multiples of Pod Pay: the target multiple, where the "building"
 /// zone starts and where "excellent" starts. The target zone always starts at the target itself.
+/// <see cref="PlanningNetPerDeal"/> (REQ-HOME-001 AC-5) is the net brokerage a deal is planned at, used to say how
+/// many deals are still needed.
 /// </summary>
-public readonly record struct TargetSettings(decimal Multiple, decimal BuildingFrom, decimal ExcellentFrom)
+public readonly record struct TargetSettings(decimal Multiple, decimal BuildingFrom, decimal ExcellentFrom, decimal PlanningNetPerDeal)
 {
-    /// <summary>What a team uses until someone changes it: 7× Pod Pay, building from 5×, excellent from 10×.</summary>
-    public static TargetSettings Default { get; } = new(7m, 5m, 10m);
+    /// <summary>A new team's planning net per deal until someone changes it.</summary>
+    public const decimal DefaultPlanningNetPerDeal = 20_000m;
+
+    /// <summary>What a team uses until someone changes it: 7× Pod Pay, building from 5×, excellent from 10×, ₹20,000 a deal.</summary>
+    public static TargetSettings Default { get; } = new(7m, 5m, 10m, DefaultPlanningNetPerDeal);
 }
 
 /// <summary>One change of a team's target settings, in force from <see cref="FromMonth"/> until the next change.</summary>
@@ -52,7 +57,11 @@ public static class PodTarget
         && IsValidMultiple(settings.Multiple)
         && IsValidMultiple(settings.ExcellentFrom)
         && settings.BuildingFrom < settings.Multiple
-        && settings.Multiple < settings.ExcellentFrom;
+        && settings.Multiple < settings.ExcellentFrom
+        && IsValidPlanningNetPerDeal(settings.PlanningNetPerDeal);
+
+    /// <summary>REQ-HOME-001 AC-5: above ₹0, to the paisa.</summary>
+    public static bool IsValidPlanningNetPerDeal(decimal amount) => amount > 0m && IsValidAmount(amount);
 
     /// <summary>AC-3: an override is ₹0 or more, to the paisa.</summary>
     public static bool IsValidAmount(decimal amount) =>

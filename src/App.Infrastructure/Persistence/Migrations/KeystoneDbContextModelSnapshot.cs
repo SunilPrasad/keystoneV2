@@ -1121,6 +1121,13 @@ namespace App.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(7,2)")
                         .HasColumnName("excellent_from");
 
+                    b.Property<decimal>("PlanningNetPerDeal")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasDefaultValue(20000m)
+                        .HasColumnName("planning_net_per_deal");
+
                     b.Property<decimal>("TargetMultiple")
                         .HasPrecision(7, 2)
                         .HasColumnType("numeric(7,2)")
@@ -1135,6 +1142,8 @@ namespace App.Infrastructure.Persistence.Migrations
                     b.ToTable("team_target_settings", null, t =>
                         {
                             t.HasCheckConstraint("ck_team_target_settings_from_month", "extract(day from from_month) = 1");
+
+                            t.HasCheckConstraint("ck_team_target_settings_planning_net", "planning_net_per_deal > 0");
 
                             t.HasCheckConstraint("ck_team_target_settings_rising", "building_from > 0 and building_from < target_multiple and target_multiple < excellent_from");
                         });
