@@ -7,6 +7,7 @@ import {
   lucideContact,
   lucideHandshake,
   lucideHouse,
+  lucideIdCard,
   lucideLogOut,
   lucideShieldCheck,
   lucideTarget,
@@ -34,6 +35,7 @@ interface NavItem {
       lucideContact,
       lucideHandshake,
       lucideHouse,
+      lucideIdCard,
       lucideLogOut,
       lucideShieldCheck,
       lucideTarget,
@@ -79,6 +81,12 @@ export class Shell {
       path: '/team-setup/roles',
       icon: 'lucideShieldCheck',
       permission: 'roles.manage',
+    },
+    {
+      label: 'Designations',
+      path: '/team-setup/designations',
+      icon: 'lucideIdCard',
+      permission: 'designations.manage',
     },
     {
       label: 'Deals',

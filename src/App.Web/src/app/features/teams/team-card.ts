@@ -26,7 +26,6 @@ import { Observable, firstValueFrom } from 'rxjs';
 
 import { problemMessage } from '../../core/problem';
 import { DayOfWeek, monthLabel, upcomingMonths } from '../../shared/calendar';
-import { positionLabels } from '../members/member-format';
 import { TeamsApi } from './teams.api';
 import { Pod, Team, Teams } from './teams.models';
 import { choiceValue, describe, toRequest, weeklyOffChoices } from './team-weekly-off';
@@ -61,8 +60,6 @@ type Mode =
 })
 export class TeamCard {
   private readonly api = inject(TeamsApi);
-
-  protected readonly positionLabels = positionLabels;
 
   readonly team = input.required<Team>();
   readonly companyWeeklyOffDay = input<DayOfWeek | null>(null);

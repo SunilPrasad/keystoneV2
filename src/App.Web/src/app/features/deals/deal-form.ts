@@ -14,7 +14,7 @@ import { HlmLabelImports } from '@spartan-ng/helm/label';
 import { HlmNativeSelectImports } from '@spartan-ng/helm/native-select';
 
 import { ErrorAlert } from '../../shared/ui/error-alert';
-import { Deal, DealFormOptions, DealRequest, DealType } from './deals.models';
+import { Deal, DealFormOptions, DealRequest, DealType, personText } from './deals.models';
 
 /**
  * REQ-DEAL-001: log a deal, or change one from this month. The share is filled in from the type and can be changed;
@@ -44,6 +44,7 @@ export class DealForm implements OnInit {
   readonly saved = output<DealRequest>();
   readonly cancelled = output<void>();
 
+  protected readonly personText = personText;
   protected readonly form = new FormGroup({
     dealDate: new FormControl('', { nonNullable: true }),
     property: new FormControl('', { nonNullable: true }),

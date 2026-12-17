@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus } from '@ng-icons/lucide';
@@ -11,8 +18,10 @@ import { problemMessage } from '../../core/problem';
 import { Session } from '../../core/session';
 import { ErrorAlert } from '../../shared/ui/error-alert';
 import { PageHeader } from '../../shared/ui/page-header';
+import { SuggestionChips } from '../../shared/ui/suggestion-chips';
 import { RoleCard } from './role-card';
 import { RolesApi } from './roles.api';
+import { suggestedRoles } from './roles.format';
 import { Roles } from './roles.models';
 
 /** REQ-SETUP-004: Team setup › Roles. Only reachable with "Manage roles", which only Admins have; the API checks again. */
@@ -27,6 +36,7 @@ import { Roles } from './roles.models';
     ErrorAlert,
     PageHeader,
     RoleCard,
+    SuggestionChips,
   ],
   providers: [provideIcons({ lucidePlus })],
   templateUrl: './roles-page.html',
@@ -41,6 +51,8 @@ export class RolesPage implements OnInit {
   protected readonly addError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly newRole = new FormControl('', { nonNullable: true });
+  protected readonly suggestions = suggestedRoles;
+  protected readonly names = computed(() => (this.roles()?.roles ?? []).map((role) => role.name));
 
   async ngOnInit(): Promise<void> {
     try {
@@ -50,15 +62,17 @@ export class RolesPage implements OnInit {
     }
   }
 
-  /** A new role starts with no accesses; the Admin ticks them on its card. */
-  protected async addRole(): Promise<void> {
+  /** A new role, typed or a picked suggestion, starts with no accesses; the Admin ticks them on its card. */
+  protected async addRole(suggestion?: string): Promise<void> {
     this.busy.set(true);
     this.addError.set(null);
     try {
       this.roles.set(
-        await firstValueFrom(this.api.create({ name: this.newRole.value, accesses: [] })),
+        await firstValueFrom(
+          this.api.create({ name: suggestion ?? this.newRole.value, accesses: [] }),
+        ),
       );
-      this.newRole.setValue('');
+      if (!suggestion) this.newRole.setValue('');
     } catch (error) {
       this.addError.set(problemMessage(error));
     } finally {

@@ -12,6 +12,8 @@ const rahul: MemberDetail = {
   email: 'rahul@example.com',
   joinedDate: '2026-12-01',
   leftDate: null,
+  designationId: 'd1',
+  designation: 'Pod Manager',
   currentMonth: '2026-12',
   isMe: false,
   canManage: true,
@@ -28,7 +30,6 @@ const rahul: MemberDetail = {
       teamName: 'Rentals',
       podId: 'p1',
       podName: 'Pod A',
-      position: 'Manager',
       fixedPay: 45000,
       inPodPay: true,
     },
@@ -40,7 +41,6 @@ const rahul: MemberDetail = {
       teamName: 'Rentals',
       podId: 'p1',
       podName: 'Pod A',
-      position: 'Manager',
       fixedPay: 40000,
       inPodPay: true,
     },
@@ -63,6 +63,10 @@ const list: Members = {
   members: [],
   pods: [],
   teams: [{ id: 't1', name: 'Rentals', pods: [{ id: 'p1', name: 'Pod A' }] }],
+  designations: [
+    { id: 'd1', name: 'Pod Manager' },
+    { id: 'd2', name: 'Team Head' },
+  ],
 };
 
 describe('MemberPage (REQ-SETUP-003)', () => {
@@ -131,7 +135,7 @@ describe('MemberPage (REQ-SETUP-003)', () => {
     expect(text).toContain('Pod A');
     expect(text).toContain('₹40,000');
     expect(text).toContain('From February 2027:');
-    expect(text).toContain('ASM · Rentals · Pod A · ₹45,000');
+    expect(text).toContain('Rentals · Pod A · ₹45,000');
     expect(text).not.toContain('Dec 2026 – Jan 2027');
   });
 
@@ -146,7 +150,7 @@ describe('MemberPage (REQ-SETUP-003)', () => {
 
   it('sends a change from this month or later, with the current line as the starting point (AC-4)', async () => {
     const fixture = await render();
-    clickText(fixture, 'Change pay, position or pod');
+    clickText(fixture, 'Change pay or pod');
     const months = [...page(fixture).querySelectorAll('#change-from option')].map(
       (option) => (option as HTMLOptionElement).value,
     );
@@ -156,9 +160,9 @@ describe('MemberPage (REQ-SETUP-003)', () => {
     expect(months[0]).toBe('2026-12');
     expect(months).not.toContain('2026-11');
     expect(page(fixture).textContent).toContain(
-      'From January 2027, Rahul will be ASM in Pod A on ₹50,000. December 2026 stays as it is.',
+      'From January 2027, Rahul will be in Pod A on ₹50,000. December 2026 stays as it is.',
     );
-    submit(fixture, 'Change pay, position or pod');
+    submit(fixture, 'Change pay or pod');
 
     const request = http.expectOne('/api/members/m1/roster');
     expect(request.request.body).toEqual({
@@ -166,10 +170,30 @@ describe('MemberPage (REQ-SETUP-003)', () => {
       line: {
         teamId: 't1',
         podId: 'p1',
-        position: 'Manager',
         fixedPay: 50000,
         inPodPay: true,
       },
+    });
+  });
+
+  it('shows the designation and changes it with the details (REQ-SETUP-008 AC-3, AC-5)', async () => {
+    const fixture = await render();
+    expect(page(fixture).querySelector('section[aria-label="Details"]')?.textContent).toContain(
+      'Pod Manager',
+    );
+
+    clickText(fixture, 'Edit details');
+    const select = page(fixture).querySelector('#edit-designation') as HTMLSelectElement;
+    expect(select.value).toBe('d1');
+    set(fixture, '#edit-designation', 'd2');
+    (page(fixture).querySelector('#edit-name')?.closest('form') as HTMLFormElement).requestSubmit();
+
+    const request = http.expectOne('/api/members/m1');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      name: 'Rahul',
+      email: 'rahul@example.com',
+      designationId: 'd2',
     });
   });
 
@@ -182,21 +206,21 @@ describe('MemberPage (REQ-SETUP-003)', () => {
 
   it('shows every field with nothing chosen for someone not in a pod', async () => {
     const fixture = await render({ ...rahul, history: [], changes: [] });
-    clickText(fixture, 'Change pay, position or pod');
+    clickText(fixture, 'Change pay or pod');
 
     const team = page(fixture).querySelector('#change-line-team') as HTMLSelectElement;
     const pod = page(fixture).querySelector('#change-line-pod') as HTMLSelectElement;
     expect(team.selectedOptions[0].textContent?.trim()).toBe('Choose a team');
-    expect(pod.selectedOptions[0].textContent?.trim()).toBe('Choose a pod');
-    expect(page(fixture).querySelector('#change-line-position')).not.toBeNull();
+    expect(pod.selectedOptions[0].textContent?.trim()).toBe('No pod');
+    expect(page(fixture).querySelector('#change-line-position')).toBeNull();
     expect(page(fixture).querySelector('#change-line-pay')).not.toBeNull();
   });
 
   it('does not offer changes to your own line (AC-2)', async () => {
     const text = page(await render({ ...rahul, isMe: true })).textContent ?? '';
 
-    expect(text).toContain('Ask someone else to change your own pay or position.');
-    expect(text).not.toContain('Change pay, position or pod');
+    expect(text).toContain('Ask someone else to change your own pay or pod.');
+    expect(text).not.toContain('Change pay or pod');
   });
 
   it('shows the ₹0 warning the API sends (AC-8)', async () => {

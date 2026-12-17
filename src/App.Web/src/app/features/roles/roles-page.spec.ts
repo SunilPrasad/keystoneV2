@@ -122,6 +122,9 @@ describe('RolesPage (REQ-SETUP-004)', () => {
     const admin = card(fixture, 'Admin').textContent ?? '';
     const podManager = card(fixture, 'Pod Manager').textContent ?? '';
 
+    expect(page(fixture).querySelector('h1 + p')?.textContent).toContain(
+      "for example a Pod Manager who sees and closes their pod's deals",
+    );
     expect(admin).toContain('Built in');
     expect(admin).toContain('Every access, for the whole company');
     expect(card(fixture, 'Admin').querySelector('[aria-label="Delete Admin"]')).toBeNull();
@@ -138,6 +141,19 @@ describe('RolesPage (REQ-SETUP-004)', () => {
     const request = http.expectOne('/api/roles');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ name: 'Team Head', accesses: [] });
+    request.flush(screen);
+  });
+
+  it('adds a suggested sales role with one click, with no accesses yet', async () => {
+    const fixture = await render();
+    const suggestions = page(fixture).querySelector('section[aria-label="Common sales roles"]');
+
+    expect(suggestions?.querySelector('[aria-label="Add Pod Manager"]')).toBeNull();
+    click(fixture, 'Add Team Leader', suggestions as HTMLElement);
+
+    const request = http.expectOne('/api/roles');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ name: 'Team Leader', accesses: [] });
     request.flush(screen);
   });
 

@@ -1,25 +1,7 @@
-import { Option } from '../../shared/calendar';
-import { MemberChange, MemberChangeItem, Position, RosterLine } from './members.models';
+import { MemberChange, MemberChangeItem, RosterLine } from './members.models';
 import { longDate, money } from '../../shared/format';
 
 export { longDate, money };
-
-/** The words screens use for positions (glossary). */
-export const positionLabels: Record<Position, string> = {
-  SeniorManager: 'Senior Manager',
-  Manager: 'ASM',
-  SalesExecutive: 'SE',
-  SalesCoordinator: 'SC',
-};
-
-export const positionOptions: Option<Position>[] = (
-  ['Manager', 'SalesExecutive', 'SalesCoordinator', 'SeniorManager'] as Position[]
-).map((value) => ({ value, label: positionLabels[value] }));
-
-/** "In Pod Pay" starts ticked for the ASM and SEs; the person filling the form decides. */
-export function ticksFor(position: Position): boolean {
-  return position === 'Manager' || position === 'SalesExecutive';
-}
 
 /** "Apr 2026", short for lists. */
 export function shortMonth(month: string): string {
@@ -84,8 +66,6 @@ export function changeText(item: MemberChangeItem): string {
       return arrow('Team', (value) => value);
     case 'pod':
       return arrow('Pod', (value) => value);
-    case 'position':
-      return arrow('Position', (value) => positionLabels[value as Position] ?? value);
     case 'pay':
       return arrow('Pay', (value) => money(Number(value)));
     case 'inPodPay':
@@ -94,6 +74,8 @@ export function changeText(item: MemberChangeItem): string {
       return arrow('Name', (value) => value);
     case 'email':
       return arrow('Email', (value) => value);
+    case 'designation':
+      return arrow('Designation', (value) => value);
     case 'weeklyOff':
       return `Weekly off: ${weeklyOffWord(item.before)} → ${weeklyOffWord(item.after)}`;
     default:
