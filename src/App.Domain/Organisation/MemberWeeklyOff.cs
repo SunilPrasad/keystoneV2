@@ -1,4 +1,5 @@
 using App.Domain.Common;
+using App.Domain.Settings;
 
 namespace App.Domain.Organisation;
 
@@ -40,4 +41,15 @@ public static class MemberWeeklyOffSchedule
             _ => teamDay,
         };
     }
+
+    /// <summary>
+    /// The person's day in a month, where "follow my team" means their team's day, or the company's day when they are
+    /// in no team that month (<paramref name="teamChanges"/> null).
+    /// </summary>
+    public static DayOfWeek? DayFor(
+        MonthKey month,
+        IEnumerable<MemberWeeklyOffChange> changes,
+        IEnumerable<TeamWeeklyOffChange>? teamChanges,
+        IEnumerable<WeeklyOffChange> companyChanges) =>
+        DayFor(month, changes, TeamWeeklyOffSchedule.DayForTeamOrCompany(month, teamChanges, companyChanges));
 }

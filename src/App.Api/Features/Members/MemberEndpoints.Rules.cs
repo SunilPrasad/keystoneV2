@@ -111,14 +111,11 @@ public static partial class MemberEndpoints
     private static async Task<DayOfWeek?> TeamDayAsync(KeystoneDbContext database, Guid? teamId, MonthKey month, CancellationToken cancellationToken)
     {
         var company = await CompanyWeeklyOffAsync(database, cancellationToken);
-        if (teamId is not { } team)
-        {
-            return WeeklyOffSchedule.DayFor(month, company);
-        }
-
-        var teamChanges = (await database.TeamWeeklyOff.AsNoTracking().Where(row => row.TeamId == team).ToListAsync(cancellationToken))
-            .Select(row => new TeamWeeklyOffChange(MonthKey.FromFirstDay(row.FromMonth), row.Choice, row.DayOfWeek));
-        return TeamWeeklyOffSchedule.DayFor(month, teamChanges, company);
+        var teamChanges = teamId is { } team
+            ? (await database.TeamWeeklyOff.AsNoTracking().Where(row => row.TeamId == team).ToListAsync(cancellationToken))
+                .Select(row => new TeamWeeklyOffChange(MonthKey.FromFirstDay(row.FromMonth), row.Choice, row.DayOfWeek))
+            : null;
+        return TeamWeeklyOffSchedule.DayForTeamOrCompany(month, teamChanges, company);
     }
 
     private static async Task<IResult> SaveAsync(MemberRequest context, Member member, int status, string? emailTaken, CancellationToken cancellationToken)

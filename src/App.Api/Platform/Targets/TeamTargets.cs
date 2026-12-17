@@ -1,3 +1,4 @@
+using App.Api.Platform.Roster;
 using App.Domain.Common;
 using App.Domain.Organisation;
 using App.Domain.Plan;
@@ -55,9 +56,9 @@ public sealed class TeamTargets(KeystoneDbContext database)
             .Select(pod => new { pod.Id, pod.Name })
             .ToListAsync(cancellationToken);
         var lines = await database.Roster.AsNoTracking()
-            .Where(line => line.TeamId == teamId && line.PodId != null
-                && line.FromMonth <= lastDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
-            .Select(line => new { line.PodId, line.FixedPay, line.InPodPay, line.FromMonth, line.UntilMonth })
+            .Where(line => line.TeamId == teamId && line.PodId != null)
+            .ActiveDuring(first, last)
+            .Select(line => new { line.Id, line.PodId, line.FixedPay, line.InPodPay, line.FromMonth, line.UntilMonth })
             .ToListAsync(cancellationToken);
         var overrides = await database.TargetOverrides.AsNoTracking()
             .Where(row => row.TeamId == teamId && row.Month >= firstDay && row.Month <= lastDay)
@@ -70,7 +71,7 @@ public sealed class TeamTargets(KeystoneDbContext database)
         {
             var day = month.FirstDay;
             var settings = PodTarget.SettingsFor(month, changes);
-            var monthLines = lines.Where(line => line.FromMonth <= day && (line.UntilMonth == null || line.UntilMonth >= day)).ToList();
+            var monthLines = lines.Where(line => RosterQueries.Period(line.Id, line.FromMonth, line.UntilMonth).Covers(month)).ToList();
             var podTargets = pods.Select(pod =>
             {
                 var podLines = monthLines.Where(line => line.PodId == pod.Id).ToList();

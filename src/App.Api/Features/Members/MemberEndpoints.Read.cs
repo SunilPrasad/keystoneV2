@@ -1,3 +1,4 @@
+using App.Api.Platform.Roster;
 using App.Domain.Common;
 using App.Domain.Organisation;
 using App.Domain.Security;
@@ -15,7 +16,6 @@ public static partial class MemberEndpoints
     private static async Task<IResult> ListAsync(MemberRequest context, CancellationToken cancellationToken)
     {
         var (database, access, month) = (context.Database, await context.AccessAsync(cancellationToken), await context.MonthAsync(cancellationToken));
-        var firstDay = month.FirstDay;
 
         var members = await database.Members.AsNoTracking()
             .OrderBy(row => row.Name)
@@ -24,7 +24,7 @@ public static partial class MemberEndpoints
         var designations = await DesignationOptionsAsync(database, cancellationToken);
         var designationNames = designations.ToDictionary(designation => designation.Id, designation => designation.Name);
         var lines = await database.Roster.AsNoTracking()
-            .Where(line => line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
+            .ActiveIn(month)
             .Select(line => new { line.MemberId, line.TeamId, line.PodId, line.FixedPay, line.InPodPay })
             .ToListAsync(cancellationToken);
 
@@ -72,10 +72,7 @@ public static partial class MemberEndpoints
                 line?.PodId is { } podId ? podNames.GetValueOrDefault(podId) : null,
                 line is not null && access.CanViewPay(placement) ? line.FixedPay : null,
                 line?.InPodPay,
-                MemberWeeklyOffSchedule.DayFor(
-                    month,
-                    memberDays[member.Id],
-                    line is null ? WeeklyOffSchedule.DayFor(month, companyDays) : TeamWeeklyOffSchedule.DayFor(month, teamDays[line.TeamId], companyDays)),
+                MemberWeeklyOffSchedule.DayFor(month, memberDays[member.Id], line is null ? null : teamDays[line.TeamId], companyDays),
                 member.Id == access.Viewer.MemberId,
                 access.CanManage(placement),
                 MemberRequest.SignInFor(member.IsActive, member.LastLoginAt, logins.GetValueOrDefault(member.Id))));

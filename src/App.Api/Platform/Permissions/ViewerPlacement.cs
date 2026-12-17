@@ -1,3 +1,4 @@
+using App.Api.Platform.Roster;
 using App.Domain.Common;
 using App.Domain.Security;
 using App.Infrastructure.Persistence;
@@ -12,9 +13,9 @@ public static class ViewerPlacement
     public static async Task<Placement> InMonthAsync(
         KeystoneDbContext database, Guid memberId, MonthKey month, CancellationToken cancellationToken)
     {
-        var firstDay = month.FirstDay;
         var line = await database.Roster.AsNoTracking()
-            .Where(row => row.MemberId == memberId && row.FromMonth <= firstDay && (row.UntilMonth == null || row.UntilMonth >= firstDay))
+            .Where(row => row.MemberId == memberId)
+            .ActiveIn(month)
             .Select(row => new { row.TeamId, row.PodId })
             .FirstOrDefaultAsync(cancellationToken);
         return new Placement(memberId, line?.TeamId, line?.PodId);

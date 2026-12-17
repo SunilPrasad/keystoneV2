@@ -66,15 +66,8 @@ internal sealed class MemberRequest(
     public async Task<MemberAccess> AccessAsync(CancellationToken cancellationToken) =>
         _access ??= await MemberAccess.LoadAsync(database, permissions, tenant, await MonthAsync(cancellationToken), cancellationToken);
 
-    public async Task<Placement> PlacementAsync(Guid memberId, CancellationToken cancellationToken)
-    {
-        var firstDay = (await MonthAsync(cancellationToken)).FirstDay;
-        var line = await database.Roster.AsNoTracking()
-            .Where(row => row.MemberId == memberId && row.FromMonth <= firstDay && (row.UntilMonth == null || row.UntilMonth >= firstDay))
-            .Select(row => new { row.TeamId, row.PodId })
-            .FirstOrDefaultAsync(cancellationToken);
-        return new Placement(memberId, line?.TeamId, line?.PodId);
-    }
+    public async Task<Placement> PlacementAsync(Guid memberId, CancellationToken cancellationToken) =>
+        await ViewerPlacement.InMonthAsync(database, memberId, await MonthAsync(cancellationToken), cancellationToken);
 
     /// <summary>The member, if they exist and the viewer may see them; another company's member is simply not found.</summary>
     public async Task<(Member? Member, IResult? Problem)> FindVisibleAsync(Guid memberId, CancellationToken cancellationToken)

@@ -51,4 +51,9 @@ public static class TeamWeeklyOffSchedule
             _ => WeeklyOffSchedule.DayFor(month, companyChanges),
         };
     }
+
+    /// <summary>A person's team day in a month; someone in no team that month (<paramref name="teamChanges"/> null) gets the company day.</summary>
+    public static DayOfWeek? DayForTeamOrCompany(
+        MonthKey month, IEnumerable<TeamWeeklyOffChange>? teamChanges, IEnumerable<WeeklyOffChange> companyChanges) =>
+        teamChanges is null ? WeeklyOffSchedule.DayFor(month, companyChanges) : DayFor(month, teamChanges, companyChanges);
 }

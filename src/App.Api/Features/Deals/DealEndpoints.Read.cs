@@ -1,5 +1,6 @@
 using App.Api.Platform.Errors;
 using App.Api.Platform.Permissions;
+using App.Api.Platform.Roster;
 using App.Domain.Common;
 using App.Domain.Deals;
 using App.Domain.Organisation;
@@ -128,9 +129,9 @@ public static partial class DealEndpoints
         DateOnly today,
         CancellationToken cancellationToken)
     {
-        var firstDay = month.FirstDay;
         var lines = await context.Database.Roster.AsNoTracking()
-            .Where(line => line.TeamId == teamId && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
+            .Where(line => line.TeamId == teamId)
+            .ActiveIn(month)
             .Join(context.Database.Members, line => line.MemberId, member => member.Id, (line, member) => new
             {
                 line.MemberId,
@@ -154,6 +155,6 @@ public static partial class DealEndpoints
             .Select(line => new DealPersonOption(
                 line.MemberId, line.Name, line.PodId is { } pod && podNames.TryGetValue(pod, out var name) ? name : null, line.Designation))
             .ToList();
-        return new DealFormOptions(firstDay.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Types, closers, coordinators);
+        return new DealFormOptions(month.FirstDay.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), Types, closers, coordinators);
     }
 }
