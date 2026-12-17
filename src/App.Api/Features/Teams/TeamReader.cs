@@ -1,3 +1,4 @@
+using App.Api.Platform.Roster;
 using App.Domain.Common;
 using App.Domain.Organisation;
 using App.Domain.Settings;
@@ -24,9 +25,9 @@ internal static class TeamReader
         var teamChanges = (await database.TeamWeeklyOff.AsNoTracking().ToListAsync(cancellationToken))
             .ToLookup(row => row.TeamId, ToDomain);
         var companyChanges = await CompanyChangesAsync(database, cancellationToken);
-        var firstDay = currentMonth.FirstDay;
         var membersByPod = (await database.Roster.AsNoTracking()
-                .Where(line => line.PodId != null && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
+                .Where(line => line.PodId != null)
+                .ActiveIn(currentMonth)
                 .Join(database.Members, line => line.MemberId, member => member.Id, (line, member) => new
                 {
                     line.PodId,

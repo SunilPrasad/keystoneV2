@@ -1,5 +1,6 @@
 using App.Api.Platform.Errors;
 using App.Api.Platform.Permissions;
+using App.Api.Platform.Roster;
 using App.Domain.Common;
 using App.Domain.Deals;
 using App.Domain.Organisation;
@@ -128,11 +129,11 @@ public static partial class DealEndpoints
 
         // AC-1, AC-2: the deal counts toward the pod whose deal it is, this month. REQ-SETUP-004 AC-10: whose deal is
         // someone with "Close deals" from one of their roles.
-        var firstDay = calendar.CurrentMonth.FirstDay;
+        var month = calendar.CurrentMonth;
         var closer = request.ClosedByMemberId is { } closedBy
             ? await context.Database.Roster.AsNoTracking()
-                .Where(line => line.MemberId == closedBy && line.PodId != null
-                    && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay))
+                .Where(line => line.MemberId == closedBy && line.PodId != null)
+                .ActiveIn(month)
                 .Select(line => new { line.MemberId, line.TeamId, PodId = line.PodId!.Value })
                 .FirstOrDefaultAsync(cancellationToken)
             : null;
@@ -149,10 +150,10 @@ public static partial class DealEndpoints
         }
 
         if (request.CoordinatorMemberId is { } coordinator
-            && !await context.Database.Roster.AsNoTracking().AnyAsync(
-                line => line.MemberId == coordinator && line.TeamId == closer.TeamId
-                    && line.FromMonth <= firstDay && (line.UntilMonth == null || line.UntilMonth >= firstDay),
-                cancellationToken))
+            && !await context.Database.Roster.AsNoTracking()
+                .Where(line => line.MemberId == coordinator && line.TeamId == closer.TeamId)
+                .ActiveIn(month)
+                .AnyAsync(cancellationToken))
         {
             return (null, ProblemResponses.Validation("coordinatorMemberId", CoordinatorMessage));
         }

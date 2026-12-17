@@ -1,5 +1,6 @@
 using App.Api.Platform.Errors;
 using App.Api.Platform.Permissions;
+using App.Api.Platform.Roster;
 using App.Api.Platform.Settings;
 using App.Domain.Common;
 using App.Domain.Organisation;
@@ -77,10 +78,9 @@ public static partial class TeamEndpoints
         System.Linq.Expressions.Expression<Func<RosterLine, bool>> where,
         CancellationToken cancellationToken)
     {
-        var firstDay = currentMonth.FirstDay;
         return database.Roster
             .Where(where)
-            .Where(line => line.UntilMonth == null || line.UntilMonth >= firstDay)
+            .NotEndedBefore(currentMonth)
             .Select(line => line.MemberId)
             .Distinct()
             .CountAsync(cancellationToken);
