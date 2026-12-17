@@ -36,6 +36,7 @@ public sealed class ApiFactory(DatabaseFixture database) : WebApplicationFactory
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton<IFinancialYearLock>(FinancialYearLock);
             services.AddSingleton<IEmailSender>(Email);
+            services.AddSingleton<IEmailQueue>(new ImmediateEmailQueue(Email));
         });
     }
 }

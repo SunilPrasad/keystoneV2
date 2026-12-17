@@ -43,6 +43,12 @@ public sealed class EndpointPermissionTests(DatabaseFixture database) : IDisposa
             .ToList();
 
         anonymous.Should().BeEquivalentTo(
-            "/api/auth/antiforgery", "/api/auth/sign-in", "/api/invitations/{token}", "/api/invitations/{token}/accept");
+            "/api/auth/antiforgery",
+            "/api/auth/sign-in",
+            "/api/invitations/{token}",
+            "/api/invitations/{token}/accept",
+            "/api/auth/forgot-password",
+            "/api/auth/reset-password/{token}",
+            "/api/auth/reset-password/{token}");
     }
 }

@@ -40,4 +40,16 @@ describe('SignInPage (REQ-PLAT-003)', () => {
     );
     http.verify();
   });
+
+  it('links to forgot password (REQ-SETUP-006)', () => {
+    TestBed.configureTestingModule({
+      imports: [SignInPage],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(SignInPage);
+    fixture.detectChanges();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector('a[href="/forgot-password"]');
+    expect(link?.textContent?.trim()).toBe('Forgot password?');
+  });
 });

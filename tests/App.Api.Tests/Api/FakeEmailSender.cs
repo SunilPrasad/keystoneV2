@@ -26,10 +26,17 @@ public sealed partial class FakeEmailSender : IEmailSender
         return Task.CompletedTask;
     }
 
-    /// <summary>The secret from the newest invitation link sent to this address.</summary>
+    /// <summary>The secret from the newest invitation or reset link sent to this address.</summary>
     public string LastTokenFor(string email) =>
-        InvitationLink().Match(_sent.Last(message => message.To == email).TextBody).Groups["token"].Value;
+        Link().Match(_sent.Last(message => message.To == email && Link().IsMatch(message.TextBody)).TextBody).Groups["token"].Value;
 
-    [GeneratedRegex("/invitation/(?<token>[A-Za-z0-9_-]+)")]
-    private static partial Regex InvitationLink();
+    public int CountTo(string email, string subject) => _sent.Count(message => message.To == email && message.Subject == subject);
+
+    [GeneratedRegex("/(invitation|reset-password)/(?<token>[A-Za-z0-9_-]+)")]
+    private static partial Regex Link();
+}
+/// <summary>The queue in tests: sends at once through the fake sender, so tests can see the email.</summary>
+public sealed class ImmediateEmailQueue(FakeEmailSender sender) : IEmailQueue
+{
+    public void Enqueue(EmailMessage message) => sender.SendAsync(message, CancellationToken.None).GetAwaiter().GetResult();
 }

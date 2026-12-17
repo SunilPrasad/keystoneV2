@@ -66,6 +66,9 @@ public static class EmailSetup
         services.Configure<EmailOptions>(configuration.GetSection(EmailOptions.Section));
         services.Configure<WebAppOptions>(configuration.GetSection(WebAppOptions.Section));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<ChannelEmailQueue>();
+        services.AddSingleton<IEmailQueue>(provider => provider.GetRequiredService<ChannelEmailQueue>());
+        services.AddHostedService<EmailQueueWorker>();
         return services;
     }
 }

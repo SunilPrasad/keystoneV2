@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideBuilding2, lucideEye, lucideEyeOff, lucideLoaderCircle } from '@ng-icons/lucide';
+import { lucideLoaderCircle } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
@@ -10,7 +10,9 @@ import { firstValueFrom } from 'rxjs';
 
 import { problemMessage } from '../../core/problem';
 import { Session } from '../../core/session';
+import { AuthLayout } from '../../shared/ui/auth-layout';
 import { ErrorAlert } from '../../shared/ui/error-alert';
+import { PasswordField } from '../../shared/ui/password-field';
 import { Invitation, InvitationsApi } from './invitations.api';
 
 /**
@@ -27,8 +29,10 @@ import { Invitation, InvitationsApi } from './invitations.api';
     HlmInputImports,
     HlmLabelImports,
     ErrorAlert,
+    AuthLayout,
+    PasswordField,
   ],
-  providers: [provideIcons({ lucideBuilding2, lucideEye, lucideEyeOff, lucideLoaderCircle })],
+  providers: [provideIcons({ lucideLoaderCircle })],
   templateUrl: './accept-invitation-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -44,7 +48,6 @@ export class AcceptInvitationPage implements OnInit {
   protected readonly loadError = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected readonly showPassword = signal(false);
   protected readonly password = new FormControl('', { nonNullable: true });
 
   async ngOnInit(): Promise<void> {
