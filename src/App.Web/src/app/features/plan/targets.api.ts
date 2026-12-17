@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { TargetSettingsValues } from './target-settings-card';
 import { Targets } from './targets.models';
 
 /** REQ-PLAN-001. Every change answers with the screen for that team and month. */
@@ -28,15 +29,11 @@ export class TargetsApi {
   changeSettings(
     teamId: string,
     fromMonth: string,
-    targetMultiple: number,
-    buildingFrom: number,
-    excellentFrom: number,
+    values: TargetSettingsValues,
   ): Observable<Targets> {
     return this.http.put<Targets>(`/api/targets/teams/${teamId}/settings`, {
       fromMonth,
-      targetMultiple,
-      buildingFrom,
-      excellentFrom,
+      ...values,
     });
   }
 }

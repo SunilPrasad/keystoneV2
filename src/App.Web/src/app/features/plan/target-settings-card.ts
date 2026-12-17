@@ -5,19 +5,22 @@ import { HlmInputImports } from '@spartan-ng/helm/input';
 import { HlmLabelImports } from '@spartan-ng/helm/label';
 
 import { monthLabel } from '../../shared/calendar';
+import { money } from '../../shared/format';
 import { ErrorAlert } from '../../shared/ui/error-alert';
 import { times } from './targets.format';
 import { TargetSettings } from './targets.models';
 
-/** The three multiples of Pod Pay a settings change saves. */
-export interface TargetMultiples {
+/** What a settings change saves: three multiples of Pod Pay and the planning net per deal in rupees. */
+export interface TargetSettingsValues {
   buildingFrom: number;
   targetMultiple: number;
   excellentFrom: number;
+  planningNetPerDeal: number;
 }
 
 /**
- * REQ-PLAN-001 AC-6: the team's target settings, any planned change, and "Change target settings".
+ * REQ-PLAN-001 AC-6: the team's target settings, any planned change, and "Change target settings". The planning net
+ * per deal (REQ-HOME-001 AC-5) is saved with them.
  * A change applies from the month shown on the page.
  */
 @Component({
@@ -36,12 +39,13 @@ export class TargetSettingsCard {
   readonly error = input<string | null>(null);
 
   readonly edit = output<void>();
-  readonly saved = output<TargetMultiples>();
+  readonly saved = output<TargetSettingsValues>();
   readonly cancelled = output<void>();
 
   protected readonly building = new FormControl('', { nonNullable: true });
   protected readonly multiple = new FormControl('', { nonNullable: true });
   protected readonly excellent = new FormControl('', { nonNullable: true });
+  protected readonly planningNet = new FormControl('', { nonNullable: true });
   protected readonly typingError = signal<string | null>(null);
 
   /** Where the settings in force come from. */
@@ -51,6 +55,7 @@ export class TargetSettingsCard {
   });
 
   protected readonly times = times;
+  protected readonly money = money;
   protected readonly monthLabel = monthLabel;
 
   /** Starts the form from the settings in force. */
@@ -59,6 +64,7 @@ export class TargetSettingsCard {
     this.building.setValue(String(settings.buildingFrom));
     this.multiple.setValue(String(settings.targetMultiple));
     this.excellent.setValue(String(settings.excellentFrom));
+    this.planningNet.setValue(String(settings.planningNetPerDeal));
     this.typingError.set(null);
     this.edit.emit();
   }
@@ -80,9 +86,22 @@ export class TargetSettingsCard {
       );
       return;
     }
+    const planningNetPerDeal = rupeesIn(this.planningNet.value);
+    if (planningNetPerDeal === null) {
+      this.typingError.set('Enter the planning net per deal in rupees, above ₹0, like 20000.');
+      return;
+    }
     this.typingError.set(null);
-    this.saved.emit({ buildingFrom, targetMultiple, excellentFrom });
+    this.saved.emit({ buildingFrom, targetMultiple, excellentFrom, planningNetPerDeal });
   }
+}
+
+/** An amount above ₹0, to the paisa; otherwise null. */
+function rupeesIn(text: string): number | null {
+  const trimmed = text.trim().replaceAll(',', '');
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value > 0 && value < 1_000_000_000_000 ? value : null;
 }
 
 /** A multiple above 0 and up to 1000, to two decimals, as the API accepts; otherwise null. */

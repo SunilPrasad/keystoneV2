@@ -19,9 +19,18 @@ const screen: Targets = {
     targetMultiple: 7,
     buildingFrom: 5,
     excellentFrom: 10,
+    planningNetPerDeal: 20000,
     fromMonth: null,
     canChange: true,
-    upcoming: [{ fromMonth: '2027-02', targetMultiple: 8, buildingFrom: 6, excellentFrom: 12 }],
+    upcoming: [
+      {
+        fromMonth: '2027-02',
+        targetMultiple: 8,
+        buildingFrom: 6,
+        excellentFrom: 12,
+        planningNetPerDeal: 25000,
+      },
+    ],
   },
   pods: [
     {
@@ -162,6 +171,7 @@ describe('TargetsPage (REQ-PLAN-001)', () => {
     clickText(fixture, 'Change target settings');
     expect(page(fixture).textContent).toContain('They apply from January 2027 onward');
     set(fixture, '#settings-multiple', '8');
+    set(fixture, '#settings-planning-net', '25,000');
 
     submit(fixture, 'Change target settings');
 
@@ -170,7 +180,20 @@ describe('TargetsPage (REQ-PLAN-001)', () => {
       targetMultiple: 8,
       buildingFrom: 5,
       excellentFrom: 10,
+      planningNetPerDeal: 25000,
     });
+  });
+
+  it('asks for a planning net per deal above ₹0 (REQ-HOME-001 AC-5)', async () => {
+    const fixture = await render();
+    clickText(fixture, 'Change target settings');
+    expect(page(fixture).textContent).toContain('Planning net per deal');
+    set(fixture, '#settings-planning-net', '0');
+
+    submit(fixture, 'Change target settings');
+    fixture.detectChanges();
+
+    expect(page(fixture).textContent).toContain('Enter the planning net per deal in rupees');
   });
 
   it('explains a rupee amount entered as a multiple, without saving (AC-6)', async () => {

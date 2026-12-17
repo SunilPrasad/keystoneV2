@@ -1,0 +1,84 @@
+<app-page-header title="Home" crumb="Team Home" />
+
+<app-error-alert [message]="error()" />
+
+@if (home()?.brokerage; as brokerage) {
+  <div class="flex flex-col gap-6" [attr.aria-busy]="loading()">
+    <div class="flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
+      <div class="flex flex-col gap-1.5 md:w-64">
+        <label hlmLabel for="home-team" class="text-text-secondary">Team</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="home-team"
+          [formControl]="teamControl"
+          selectClass="h-11 bg-surface text-body"
+          (change)="choose()"
+        >
+          @for (team of home()!.teams; track team.id) {
+            <option hlmNativeSelectOption [value]="team.id">{{ team.name }}</option>
+          }
+        </hlm-native-select>
+      </div>
+      <div class="flex flex-col gap-1.5 md:w-72">
+        <label hlmLabel for="home-month" class="text-text-secondary">Reporting month</label>
+        <hlm-native-select
+          class="w-full"
+          selectId="home-month"
+          [formControl]="monthControl"
+          selectClass="h-11 bg-surface text-body"
+          (change)="choose()"
+        >
+          @for (month of home()!.months; track month) {
+            <option hlmNativeSelectOption [value]="month">
+              {{ monthLabel(month) }}{{ month === home()!.currentMonth ? ' (this month)' : '' }}
+            </option>
+          }
+        </hlm-native-select>
+      </div>
+      <p class="text-sm text-text-muted md:pb-3">{{ brokerage.financialYear }}</p>
+    </div>
+
+    <app-till-date-card
+      [tillDate]="brokerage.tillDate"
+      [month]="home()!.month"
+      [isCurrentMonth]="isCurrentMonth()"
+    />
+
+    @if (monthRow(); as row) {
+      <app-brokerage-tiles
+        [values]="brokerage.tiles"
+        [tillDate]="brokerage.tillDate"
+        [monthRow]="row"
+      />
+    }
+
+    <div class="grid gap-6 xl:grid-cols-2">
+      <app-monthly-brokerage-chart [months]="brokerage.months" />
+      <app-cumulative-brokerage-chart
+        [months]="brokerage.months"
+        [yearTarget]="brokerage.tiles.yearTarget"
+        [gapMonth]="gapMonth()"
+      />
+    </div>
+
+    <app-brokerage-month-table
+      [months]="brokerage.months"
+      [total]="brokerage.total"
+      [financialYear]="brokerage.financialYear"
+      [month]="home()!.month"
+    />
+
+    <app-deal-mix-table [mix]="brokerage.dealMix" [month]="home()!.month" />
+  </div>
+} @else if (!loading()) {
+  <div class="rounded-card border border-border bg-surface p-6 text-body text-text-muted">
+    @if (session.can('settings.manage')) {
+      Start by checking your
+      <a routerLink="/team-setup/company" class="font-semibold text-accent hover:underline"
+        >company settings</a
+      >, then add a team with pods.
+    } @else {
+      Your team's brokerage shows here once you can see a whole team.
+    }
+  </div>
+}
