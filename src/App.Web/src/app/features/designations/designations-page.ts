@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus } from '@ng-icons/lucide';
@@ -11,6 +18,8 @@ import { problemMessage } from '../../core/problem';
 import { ErrorAlert } from '../../shared/ui/error-alert';
 import { PageHeader } from '../../shared/ui/page-header';
 import { DesignationRow } from './designation-row';
+import { DesignationSuggestions } from './designation-suggestions';
+import { missingSuggestions } from './designations.format';
 import { DesignationsApi } from './designations.api';
 import { Designations } from './designations.models';
 
@@ -29,6 +38,7 @@ import { Designations } from './designations.models';
     ErrorAlert,
     PageHeader,
     DesignationRow,
+    DesignationSuggestions,
   ],
   providers: [provideIcons({ lucidePlus })],
   templateUrl: './designations-page.html',
@@ -42,6 +52,9 @@ export class DesignationsPage implements OnInit {
   protected readonly addError = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly newName = new FormControl('', { nonNullable: true });
+  protected readonly suggestions = computed(() =>
+    missingSuggestions((this.list()?.designations ?? []).map((designation) => designation.name)),
+  );
 
   async ngOnInit(): Promise<void> {
     try {
@@ -51,12 +64,13 @@ export class DesignationsPage implements OnInit {
     }
   }
 
-  protected async add(): Promise<void> {
+  /** Adds the typed name, or a suggestion picked with one click. */
+  protected async add(suggestion?: string): Promise<void> {
     this.busy.set(true);
     this.addError.set(null);
     try {
-      this.list.set(await firstValueFrom(this.api.create(this.newName.value)));
-      this.newName.setValue('');
+      this.list.set(await firstValueFrom(this.api.create(suggestion ?? this.newName.value)));
+      if (!suggestion) this.newName.setValue('');
     } catch (error) {
       this.addError.set(problemMessage(error));
     } finally {
