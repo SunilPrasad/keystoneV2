@@ -70,7 +70,7 @@ public static partial class InvitationEndpoints
         }
 
         var principal = AuthenticationSetup.PrincipalFor(sessionId);
-        await context.SignInAsync(SessionCookie.Scheme, principal, new AuthenticationProperties { IsPersistent = false });
+        await context.SignInAsync(SessionCookie.Scheme, principal, SessionCookie.Properties());
         context.User = principal;
         AuthenticationSetup.IssueAntiforgeryTokens(context);
         return Results.NoContent();

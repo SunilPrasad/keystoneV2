@@ -26,7 +26,7 @@ public sealed class CompanySettingsTests(DatabaseFixture database) : IDisposable
 
     private TestCompany? _company;
 
-    // Months later the old session has timed out (8 hours idle), so these tests sign in again.
+    // Months later the old session has timed out (7 days idle), so these tests sign in again.
     private Task<string> CompanyAdminEmailAsync() => Task.FromResult(_company!.AdminEmail);
 
     private async Task<(TestCompany Company, ApiClient Admin)> SignedInAdminAsync()

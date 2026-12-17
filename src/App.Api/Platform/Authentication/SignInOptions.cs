@@ -11,8 +11,11 @@ public sealed class SignInOptions
     /// <summary>AC-3: how long a locked login stays locked.</summary>
     public TimeSpan LockoutDuration { get; set; } = TimeSpan.FromMinutes(15);
 
-    /// <summary>AC-4: a session ends after this long without activity.</summary>
-    public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromHours(8);
+    /// <summary>
+    /// AC-4: a session ends after this long without activity, so a member who uses Keystone within a week stays
+    /// signed in, also after closing the browser. Signing out, a password reset or being made inactive still ends it.
+    /// </summary>
+    public TimeSpan IdleTimeout { get; set; } = TimeSpan.FromDays(7);
 
     /// <summary>AC-8: the shortest password accepted.</summary>
     public int MinimumPasswordLength { get; set; } = 10;

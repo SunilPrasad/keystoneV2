@@ -56,7 +56,7 @@ public static class SignInEndpoints
         }
 
         var principal = AuthenticationSetup.PrincipalFor(result.SessionId!.Value);
-        await context.SignInAsync(SessionCookie.Scheme, principal, new AuthenticationProperties { IsPersistent = false });
+        await context.SignInAsync(SessionCookie.Scheme, principal, SessionCookie.Properties());
 
         // The anti-forgery token is bound to the user, so the signed-in user gets a fresh pair.
         context.User = principal;

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 
 namespace App.Api.Platform.Authentication;
 
@@ -33,9 +34,9 @@ public static class AuthenticationSetup
                 options.Cookie.SameSite = SameSiteMode.Strict;
                 options.Cookie.Path = "/";
 
-                // The server-side session decides expiry (AC-4); the cookie only lives as long as the browser.
-                options.SlidingExpiration = false;
-                options.ExpireTimeSpan = TimeSpan.FromDays(1);
+                // The server-side session decides expiry (AC-4). The cookie lasts as long as the idle timeout (set
+                // below from SignInOptions) and is renewed while the member uses the app.
+                options.SlidingExpiration = true;
                 options.Events = new CookieAuthenticationEvents
                 {
                     OnValidatePrincipal = ValidateSessionAsync,
@@ -43,6 +44,10 @@ public static class AuthenticationSetup
                     OnRedirectToAccessDenied = context => ProblemResponses.WriteAsync(context.HttpContext, StatusCodes.Status403Forbidden, "You don't have access to this."),
                 };
             });
+
+        services
+            .AddOptions<CookieAuthenticationOptions>(SessionCookie.Scheme)
+            .Configure<IOptions<SignInOptions>>((cookie, signIn) => cookie.ExpireTimeSpan = signIn.Value.IdleTimeout);
 
         services.AddAntiforgery(options =>
         {

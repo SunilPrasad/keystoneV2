@@ -95,7 +95,7 @@ public static partial class PasswordResetEndpoints
 
         emails.Enqueue(ResetEmails.Changed(result.Email!, result.Name!));
         var principal = AuthenticationSetup.PrincipalFor(result.SessionId!.Value);
-        await context.SignInAsync(SessionCookie.Scheme, principal, new AuthenticationProperties { IsPersistent = false });
+        await context.SignInAsync(SessionCookie.Scheme, principal, SessionCookie.Properties());
         context.User = principal;
         AuthenticationSetup.IssueAntiforgeryTokens(context);
         return Results.NoContent();
