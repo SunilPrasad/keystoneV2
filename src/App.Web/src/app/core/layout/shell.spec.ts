@@ -48,9 +48,14 @@ describe('Shell', () => {
     expect(links).toEqual(['Home', 'Deals']);
   });
 
-  it('shows Roles to Admins', async () => {
-    const element = await render({ 'roles.manage': 'Company', 'home.view': 'Company' });
+  it('shows Roles and Designations to Admins', async () => {
+    const element = await render({
+      'roles.manage': 'Company',
+      'designations.manage': 'Company',
+      'home.view': 'Company',
+    });
 
     expect(element.querySelector('a[href="/team-setup/roles"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/team-setup/designations"]')).not.toBeNull();
   });
 });

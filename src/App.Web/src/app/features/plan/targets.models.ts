@@ -8,7 +8,6 @@ export interface TargetZones {
 export interface PodTarget {
   podId: string;
   podName: string;
-  asmName: string | null;
   /** Null when the viewer may not see pay. */
   podPay: number | null;
   computed: number;

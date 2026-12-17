@@ -17,7 +17,11 @@ const rentals: Teams = {
       weeklyOffDay: 'Tuesday',
       upcomingWeeklyOffChanges: [{ fromMonth: '2027-01', choice: 'Day', day: 'Sunday' }],
       pods: [
-        { id: 'p1', name: 'Pod A', members: [{ id: 'm1', name: 'Rahul', position: 'Manager' }] },
+        {
+          id: 'p1',
+          name: 'Pod A',
+          members: [{ id: 'm1', name: 'Rahul', designation: 'Pod Manager' }],
+        },
         { id: 'p2', name: 'Pod B', members: [] },
       ],
     },
@@ -74,7 +78,7 @@ describe('TeamsPage (REQ-SETUP-002)', () => {
     const text = page(await render()).textContent;
 
     expect(text).toContain('Rentals');
-    expect(text).toContain('Rahul (ASM)');
+    expect(text).toContain('Rahul (Pod Manager)');
     expect(text).toContain('No members yet');
     expect(text).toContain('Weekly off: Company default (Tuesday)');
     expect(text).toContain('From January 2027: Sunday');

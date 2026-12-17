@@ -20,7 +20,8 @@ const screen: Members = {
       teamName: 'Rentals',
       podId: 'p1',
       podName: 'Pod A',
-      position: 'Manager',
+      designationId: 'd1',
+      designation: 'Pod Manager',
       fixedPay: 45000,
       inPodPay: true,
       weeklyOffDay: 'Sunday',
@@ -37,7 +38,8 @@ const screen: Members = {
       teamName: 'Rentals',
       podId: null,
       podName: null,
-      position: 'SeniorManager',
+      designationId: null,
+      designation: null,
       fixedPay: 90000,
       inPodPay: false,
       weeklyOffDay: 'Tuesday',
@@ -54,7 +56,8 @@ const screen: Members = {
       teamName: 'ISD',
       podId: 'p9',
       podName: 'Pod A',
-      position: 'SalesExecutive',
+      designationId: null,
+      designation: null,
       fixedPay: 0,
       inPodPay: true,
       weeklyOffDay: 'Tuesday',
@@ -68,7 +71,6 @@ const screen: Members = {
       teamName: 'Rentals',
       podId: 'p1',
       podName: 'Pod A',
-      asmName: 'Rahul',
       podPay: 70000,
       warnings: [],
     },
@@ -77,9 +79,8 @@ const screen: Members = {
       teamName: 'Rentals',
       podId: 'p2',
       podName: 'Pod B',
-      asmName: null,
       podPay: 0,
-      warnings: ['Pod B has no ASM in Dec-2026.'],
+      warnings: [],
     },
   ],
   teams: [
@@ -91,6 +92,10 @@ const screen: Members = {
         { id: 'p2', name: 'Pod B' },
       ],
     },
+  ],
+  designations: [
+    { id: 'd1', name: 'Pod Manager' },
+    { id: 'd2', name: 'Sales Coordinator' },
   ],
 };
 
@@ -142,12 +147,13 @@ describe('MembersPage (REQ-SETUP-003)', () => {
 
   afterEach(() => http.verify());
 
-  it('lists members with their pod, position and pay, and each pod with its Pod Pay (AC-7)', async () => {
+  it('lists members with their pod, designation and pay, and each pod with its Pod Pay (AC-7, REQ-SETUP-008 AC-5)', async () => {
     const text = page(await renderRentals()).textContent ?? '';
 
     expect(text).toContain('Rahul');
     expect(text).toContain('Pod A');
-    expect(text).toContain('ASM');
+    expect(text).toContain('Pod Manager');
+    expect(text).not.toContain('ASM');
     expect(text).toContain('₹45,000');
     expect(text).toContain('₹70,000');
   });
@@ -180,10 +186,6 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(names()).toEqual(['Rahul']);
   });
 
-  it('shows the warning for a pod with no ASM (AC-6)', async () => {
-    expect(page(await renderRentals()).textContent).toContain('Pod B has no ASM in Dec-2026.');
-  });
-
   it('hides pay when the API sends none (AC-1)', async () => {
     const hidden: Members = {
       ...screen,
@@ -197,16 +199,24 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     expect(text).not.toContain('Add member');
   });
 
-  it('adds a member with a pod place from a chosen month, ticks pre-filled by position (AC-3)', async () => {
+  it('adds a member with a designation and a pod place from a chosen month (AC-3, REQ-SETUP-008 AC-3)', async () => {
     const fixture = await render();
     clickText(fixture, 'Add member');
     set(fixture, '#member-name', 'Priya');
     set(fixture, '#member-email', 'priya@example.com');
     set(fixture, '#new-line-team', 't1');
     set(fixture, '#member-start', '2027-01');
+    set(fixture, '#member-designation', 'd2');
+    expect(
+      (page(fixture).querySelector('input[formcontrolname=inPodPay]') as HTMLInputElement).disabled,
+    ).toBe(true);
     set(fixture, '#new-line-pod', 'p1');
-    set(fixture, '#new-line-position', 'SalesCoordinator');
     set(fixture, '#new-line-pay', '18000');
+    const tick = page(fixture).querySelector('input[formcontrolname=inPodPay]') as HTMLInputElement;
+    expect(tick.disabled).toBe(false);
+    expect(tick.checked).toBe(false);
+    tick.click();
+    fixture.detectChanges();
 
     (
       page(fixture).querySelector('form[aria-label="Add member"]') as HTMLFormElement
@@ -220,11 +230,11 @@ describe('MembersPage (REQ-SETUP-003)', () => {
       firstLine: {
         teamId: 't1',
         podId: 'p1',
-        position: 'SalesCoordinator',
         fixedPay: 18000,
-        inPodPay: false,
+        inPodPay: true,
       },
       startMonth: '2027-01',
+      designationId: 'd2',
     });
   });
 
@@ -234,7 +244,7 @@ describe('MembersPage (REQ-SETUP-003)', () => {
     set(fixture, '#member-name', 'Kiran');
     set(fixture, '#member-email', 'kiran@example.com');
 
-    expect(page(fixture).querySelector('#new-line-position')).toBeNull();
+    expect(page(fixture).querySelector('#new-line-pod')).toBeNull();
     expect(page(fixture).textContent).not.toContain('No team');
     expect(page(fixture).textContent).not.toContain('Works in a team');
     (
@@ -246,6 +256,7 @@ describe('MembersPage (REQ-SETUP-003)', () => {
       email: 'kiran@example.com',
       firstLine: null,
       startMonth: null,
+      designationId: null,
     });
   });
 

@@ -27,7 +27,8 @@ import { problemMessage } from '../../core/problem';
 import { Option, monthLabel, upcomingMonths } from '../../shared/calendar';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../shared/ui/page-header';
-import { money, positionLabels } from './member-format';
+import { DesignationField } from './designation-field';
+import { money } from './member-format';
 import { MembersApi } from './members.api';
 import { MemberRow, Members } from './members.models';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
@@ -47,6 +48,7 @@ import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-f
     ConfirmDialog,
     PageHeader,
     RosterLineFields,
+    DesignationField,
   ],
   providers: [
     provideIcons({ lucideCircleAlert, lucideTriangleAlert, lucideUserPlus, lucideUsers }),
@@ -68,10 +70,10 @@ export class MembersPage implements OnInit {
     name: new FormControl('', { nonNullable: true }),
     email: new FormControl('', { nonNullable: true }),
     startMonth: new FormControl('', { nonNullable: true }),
+    designationId: new FormControl('', { nonNullable: true }),
   });
   protected readonly line = rosterLineForm();
 
-  protected readonly positionLabels = positionLabels;
   protected readonly money = money;
 
   /** Members join this month; their pod place starts this month or a later one, never a past month. */
@@ -273,6 +275,7 @@ export class MembersPage implements OnInit {
           email: person.email,
           firstLine: this.line.controls.teamId.value ? toLineRequest(this.line) : null,
           startMonth: this.line.controls.teamId.value ? person.startMonth : null,
+          designationId: person.designationId || null,
         }),
       );
       await this.router.navigate(['/team-setup/members', added.id]);

@@ -45,10 +45,12 @@ const screen: Deals = {
       { type: 'Service', label: 'Service', defaultSharePercent: 0 },
     ],
     closers: [
-      { memberId: 'm-priya', name: 'Priya', podName: 'Pod A' },
-      { memberId: 'm-vikram', name: 'Vikram', podName: 'Pod B' },
+      { memberId: 'm-priya', name: 'Priya', podName: 'Pod A', designation: null },
+      { memberId: 'm-vikram', name: 'Vikram', podName: 'Pod B', designation: null },
     ],
-    coordinators: [{ memberId: 'm-sana', name: 'Sana', podName: 'Pod A' }],
+    coordinators: [
+      { memberId: 'm-sana', name: 'Sana', podName: 'Pod A', designation: 'Sales Coordinator' },
+    ],
   },
 };
 

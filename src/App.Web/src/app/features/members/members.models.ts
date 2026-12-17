@@ -1,8 +1,6 @@
 import { DayOfWeek } from '../../shared/calendar';
 
 /** Matches the API's records in App.Api/Features/Members (REQ-SETUP-003). Months are "yyyy-MM". */
-export type Position = 'SeniorManager' | 'Manager' | 'SalesExecutive' | 'SalesCoordinator';
-
 export type MemberWeeklyOffChoice = 'TeamDefault' | 'Day' | 'None';
 
 /** A member and where they sit this month. Fixed pay is null when the viewer may not see pay. */
@@ -12,11 +10,13 @@ export interface MemberRow {
   email: string;
   joinedDate: string;
   leftDate: string | null;
+  /** REQ-SETUP-008: a label only, from the company's own list. */
+  designationId: string | null;
+  designation: string | null;
   teamId: string | null;
   teamName: string | null;
   podId: string | null;
   podName: string | null;
-  position: Position | null;
   fixedPay: number | null;
   inPodPay: boolean | null;
   weeklyOffDay: DayOfWeek | null;
@@ -52,7 +52,6 @@ export interface PodSummary {
   teamName: string;
   podId: string;
   podName: string;
-  asmName: string | null;
   podPay: number | null;
   warnings: string[];
 }
@@ -69,6 +68,13 @@ export interface Members {
   members: MemberRow[];
   pods: PodSummary[];
   teams: TeamOption[];
+  designations: DesignationOption[];
+}
+
+/** REQ-SETUP-008: for the designation picker. */
+export interface DesignationOption {
+  id: string;
+  name: string;
 }
 
 export interface RosterLine {
@@ -79,7 +85,6 @@ export interface RosterLine {
   teamName: string;
   podId: string | null;
   podName: string | null;
-  position: Position;
   fixedPay: number | null;
   inPodPay: boolean;
 }
@@ -90,6 +95,8 @@ export interface MemberDetail {
   email: string;
   joinedDate: string;
   leftDate: string | null;
+  designationId: string | null;
+  designation: string | null;
   currentMonth: string;
   isMe: boolean;
   canManage: boolean;
@@ -109,7 +116,6 @@ export interface MemberDetail {
 export interface RosterLineRequest {
   teamId: string;
   podId: string | null;
-  position: Position;
   fixedPay: number;
   inPodPay: boolean;
 }
@@ -120,4 +126,5 @@ export interface AddMemberRequest {
   email: string;
   firstLine: RosterLineRequest | null;
   startMonth: string | null;
+  designationId: string | null;
 }

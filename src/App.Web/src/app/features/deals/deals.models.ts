@@ -45,6 +45,13 @@ export interface DealPerson {
   memberId: string;
   name: string;
   podName: string | null;
+  /** REQ-SETUP-008 AC-5: a label only. */
+  designation: string | null;
+}
+
+/** "Sana · Sales Coordinator · Pod A": name, then designation and pod when there are any. */
+export function personText(person: DealPerson): string {
+  return [person.name, person.designation, person.podName].filter(Boolean).join(' · ');
 }
 
 /** What the log-deal form offers; null when deals can't be logged for the month shown. */
