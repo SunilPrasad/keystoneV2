@@ -20,7 +20,7 @@ Every screen needs to know who is signed in and which company they belong to. Ke
 | AC-1 | A member with a login signs in with email and password. Email is matched ignoring capitals and surrounding spaces. |
 | AC-2 | A wrong password and an unknown email give the same message, "Email or password is incorrect.", so nobody can find out which emails have accounts. |
 | AC-3 | After **5** wrong passwords in a row, the login is locked for **15 minutes** with "Too many attempts. Try again in 15 minutes." A successful sign-in resets the count. |
-| AC-4 | A session ends after **8 hours** without activity. Using the app extends it. After that, the next request gets 401 and the app shows the sign-in page. |
+| AC-4 | A session ends after **7 days** without activity, and it survives closing the browser (changed from 8 hours on 2026-12-17). Using the app extends it. After that, the next request gets 401 and the app shows the sign-in page. |
 | AC-5 | Signing out ends the session at once. The old cookie no longer works. |
 | AC-6 | Every API call except sign-in returns **401** when not signed in. The member and company come only from the session, never from the request body, URL or headers. |
 | AC-7 | Requests that change data must carry the anti-forgery header the app sends. Without it they're refused (cross-site request forgery protection). |

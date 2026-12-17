@@ -87,17 +87,21 @@ public sealed class SignInTests(DatabaseFixture database) : IDisposable
     }
 
     [Fact, Trait("AC", "REQ-PLAT-003 AC-4")]
-    public async Task A_session_ends_after_8_hours_without_activity_and_activity_extends_it()
+    public async Task A_session_ends_after_7_days_without_activity_and_activity_extends_it()
     {
         var company = await TestCompany.CreateAsync(database, _api.Clock.Now);
         using var client = _api.CreateApiClient();
-        await client.SignInOkAsync(company.AdminEmail, TestCompany.Password);
+        var signIn = await client.SignInAsync(company.AdminEmail, TestCompany.Password);
 
-        _api.Clock.Advance(TimeSpan.FromHours(7));
+        // The cookie is kept when the browser closes: it carries an expiry.
+        signIn.Headers.GetValues("Set-Cookie").Should().Contain(cookie => cookie.StartsWith("__Host-keystone-session=", StringComparison.Ordinal)
+            && cookie.Contains("expires=", StringComparison.OrdinalIgnoreCase));
+
+        _api.Clock.Advance(TimeSpan.FromDays(6));
         var stillActive = await client.GetAsync("/api/auth/me");
-        _api.Clock.Advance(TimeSpan.FromHours(7));
+        _api.Clock.Advance(TimeSpan.FromDays(6));
         var extended = await client.GetAsync("/api/auth/me");
-        _api.Clock.Advance(TimeSpan.FromHours(8) + TimeSpan.FromMinutes(1));
+        _api.Clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromMinutes(1));
         var idle = await client.GetAsync("/api/auth/me");
 
         stillActive.StatusCode.Should().Be(HttpStatusCode.OK);
