@@ -122,6 +122,9 @@ describe('RolesPage (REQ-SETUP-004)', () => {
     const admin = card(fixture, 'Admin').textContent ?? '';
     const podManager = card(fixture, 'Pod Manager').textContent ?? '';
 
+    expect(page(fixture).querySelector('h1 + p')?.textContent).toContain(
+      "for example a Pod Manager who sees and closes their pod's deals",
+    );
     expect(admin).toContain('Built in');
     expect(admin).toContain('Every access, for the whole company');
     expect(card(fixture, 'Admin').querySelector('[aria-label="Delete Admin"]')).toBeNull();
