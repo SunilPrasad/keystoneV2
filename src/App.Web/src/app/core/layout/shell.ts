@@ -8,6 +8,7 @@ import {
   lucideHandshake,
   lucideHouse,
   lucideLogOut,
+  lucideShieldCheck,
   lucideTarget,
   lucideUsers,
 } from '@ng-icons/lucide';
@@ -34,6 +35,7 @@ interface NavItem {
       lucideHandshake,
       lucideHouse,
       lucideLogOut,
+      lucideShieldCheck,
       lucideTarget,
       lucideUsers,
     }),
@@ -53,7 +55,7 @@ export class Shell {
   );
 
   private readonly items: NavItem[] = [
-    { label: 'Home', path: '/', icon: 'lucideHouse' },
+    { label: 'Home', path: '/', icon: 'lucideHouse', permission: 'home.view' },
     {
       label: 'Company',
       path: '/team-setup/company',
@@ -73,18 +75,30 @@ export class Shell {
       permission: 'members.view',
     },
     {
+      label: 'Roles',
+      path: '/team-setup/roles',
+      icon: 'lucideShieldCheck',
+      permission: 'roles.manage',
+    },
+    {
       label: 'Deals',
       path: '/deals',
       icon: 'lucideHandshake',
-      permission: 'members.view',
+      permission: 'deals.view',
     },
     {
       label: 'Targets',
       path: '/plan/targets',
       icon: 'lucideTarget',
-      permission: 'members.view',
+      permission: 'targets.view',
     },
   ];
+
+  /** REQ-SETUP-004 AC-8: someone with no role has no access at all, and is told why instead of seeing an empty app. */
+  protected readonly hasNoAccess = computed(() => {
+    const me = this.me();
+    return me !== null && Object.keys(me.permissions).length === 0;
+  });
 
   protected readonly nav = computed(() => {
     this.me();

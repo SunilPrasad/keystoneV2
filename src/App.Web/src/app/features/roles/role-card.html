@@ -1,0 +1,198 @@
+<section
+  class="flex flex-col gap-5 rounded-card border border-border bg-surface p-5 md:p-7"
+  [attr.aria-label]="role().name"
+>
+  <!-- Name: view or rename. The Admin role is built in and can't be changed (AC-5). -->
+  @if (mode() === 'rename') {
+    <form
+      class="flex flex-col gap-2 md:flex-row md:items-end"
+      (submit)="$event.preventDefault(); rename()"
+    >
+      <div class="flex flex-1 flex-col gap-1.5">
+        <label hlmLabel [for]="'role-name-' + role().id" class="text-text-secondary"
+          >Role name</label
+        >
+        <input
+          hlmInput
+          [id]="'role-name-' + role().id"
+          [formControl]="name"
+          maxlength="100"
+          class="h-11 text-body"
+        />
+      </div>
+      <div class="flex gap-2">
+        <button
+          hlmBtn
+          type="submit"
+          class="h-11 flex-1 px-5 text-body md:flex-none"
+          [disabled]="busy()"
+        >
+          Save
+        </button>
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          class="h-11 flex-1 px-5 text-body md:flex-none"
+          (click)="cancel()"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  } @else {
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-2">
+        <h2 class="truncate text-lg font-semibold">{{ role().name }}</h2>
+        @if (role().isAdmin) {
+          <span
+            class="shrink-0 rounded-full bg-accent-tint px-2.5 py-0.5 text-xs font-medium text-accent-dark"
+            >Built in</span
+          >
+        }
+      </div>
+      @if (!role().isAdmin) {
+        <div class="flex shrink-0 gap-1">
+          <button
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            type="button"
+            class="size-11 text-text-muted"
+            [attr.aria-label]="'Rename ' + role().name"
+            (click)="start('rename')"
+          >
+            <ng-icon name="lucidePencil" size="18" aria-hidden="true" />
+          </button>
+          <button
+            hlmBtn
+            variant="ghost"
+            size="icon"
+            type="button"
+            class="size-11 text-text-muted"
+            [attr.aria-label]="'Delete ' + role().name"
+            (click)="start('delete')"
+          >
+            <ng-icon name="lucideTrash2" size="18" aria-hidden="true" />
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <app-error-alert [message]="error()" />
+
+  <!-- Accesses -->
+  <div class="flex flex-col gap-3 rounded-control bg-surface-subtle px-4 py-3">
+    @if (mode() === 'accesses') {
+      <app-role-access-editor
+        [role]="role()"
+        [accesses]="accesses()"
+        [idPrefix]="'role-' + role().id"
+        [busy]="busy()"
+        (saved)="saveAccesses($event)"
+        (cancelled)="cancel()"
+      />
+    } @else {
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex flex-col gap-1">
+          <h3 class="text-sm font-semibold text-text-secondary">Accesses</h3>
+          @if (role().isAdmin) {
+            <p class="text-body">Every access, for the whole company. Only Admins manage roles.</p>
+          } @else {
+            @for (line of accessLines(); track line) {
+              <p class="text-body">{{ line }}</p>
+            } @empty {
+              <p class="text-body text-text-muted">No accesses yet.</p>
+            }
+          }
+        </div>
+        @if (!role().isAdmin) {
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            class="h-11 px-4 text-body"
+            (click)="start('accesses')"
+          >
+            Change accesses
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- People -->
+  <div class="flex flex-col gap-3">
+    <h3 class="text-sm font-semibold text-text-secondary">People</h3>
+    <ul class="flex flex-wrap gap-2">
+      @for (person of role().people; track person.memberId) {
+        <li
+          class="flex min-h-11 items-center gap-1 rounded-full bg-neutral-bg py-1 pr-1 pl-3 text-sm font-medium"
+        >
+          {{ person.name }}
+          @if (person.memberId === myMemberId()) {
+            <span class="pr-2 text-text-muted">(you)</span>
+          } @else {
+            <button
+              type="button"
+              class="flex size-9 items-center justify-center rounded-full text-text-muted hover:bg-border"
+              [attr.aria-label]="'Take ' + role().name + ' from ' + person.name"
+              [disabled]="busy()"
+              (click)="take(person)"
+            >
+              <ng-icon name="lucideX" size="16" aria-hidden="true" />
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="text-sm text-text-muted">Nobody has this role yet.</li>
+      }
+    </ul>
+    @if (canBeGiven().length > 0) {
+      <form
+        class="flex flex-col gap-2 md:flex-row md:items-end"
+        (submit)="$event.preventDefault(); give()"
+      >
+        <div class="flex flex-1 flex-col gap-1.5">
+          <label hlmLabel [for]="'role-person-' + role().id" class="text-text-secondary"
+            >Give this role to</label
+          >
+          <hlm-native-select
+            class="w-full"
+            [selectId]="'role-person-' + role().id"
+            [formControl]="newPerson"
+            selectClass="h-11 bg-surface text-body"
+          >
+            <option hlmNativeSelectOption value="">Choose a person</option>
+            @for (person of canBeGiven(); track person.memberId) {
+              <option hlmNativeSelectOption [value]="person.memberId">{{ person.name }}</option>
+            }
+          </hlm-native-select>
+        </div>
+        <button
+          hlmBtn
+          variant="outline"
+          type="submit"
+          class="h-11 px-5 text-body"
+          [disabled]="busy()"
+        >
+          Give role
+        </button>
+      </form>
+    }
+    @if (hasMe()) {
+      <p class="text-sm text-text-muted">You can't change your own roles: ask another Admin.</p>
+    }
+  </div>
+</section>
+
+<app-confirm-dialog
+  [open]="mode() === 'delete'"
+  [title]="'Delete ' + role().name + '?'"
+  [description]="deleteText()"
+  confirmLabel="Delete role"
+  [busy]="busy()"
+  (confirmed)="remove()"
+  (cancelled)="cancel()"
+/>

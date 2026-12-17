@@ -45,14 +45,20 @@ export const routes: Routes = [
         title: 'Member · Keystone',
       },
       {
+        path: 'team-setup/roles',
+        canActivate: [permissionGuard('roles.manage')],
+        loadComponent: () => import('./features/roles/roles-page').then((m) => m.RolesPage),
+        title: 'Roles · Keystone',
+      },
+      {
         path: 'plan/targets',
-        canActivate: [permissionGuard('members.view')],
+        canActivate: [permissionGuard('targets.view')],
         loadComponent: () => import('./features/plan/targets-page').then((m) => m.TargetsPage),
         title: 'Pod targets · Keystone',
       },
       {
         path: 'deals',
-        canActivate: [permissionGuard('members.view')],
+        canActivate: [permissionGuard('deals.view')],
         loadComponent: () => import('./features/deals/deals-page').then((m) => m.DealsPage),
         title: 'Deals · Keystone',
       },

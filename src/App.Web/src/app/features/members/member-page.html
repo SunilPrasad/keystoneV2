@@ -198,10 +198,6 @@
             <dt class="text-text-muted">In Pod Pay</dt>
             <dd class="text-body">{{ now.inPodPay ? 'Yes' : 'No' }}</dd>
           </div>
-          <div>
-            <dt class="text-text-muted">Can close deals</dt>
-            <dd class="text-body">{{ now.canCloseDeals ? 'Yes' : 'No' }}</dd>
-          </div>
         </dl>
       } @else {
         <p class="text-sm text-text-muted">
@@ -227,12 +223,15 @@
           <span class="font-semibold text-primary">From {{ monthLabel(line.fromMonth) }}:</span>
           <span
             >{{ placeText(line) }}{{ line.fixedPay !== null ? ' · ' + money(line.fixedPay) : '' }} ·
-            {{ line.inPodPay ? 'In Pod Pay' : 'Not in Pod Pay' }} ·
-            {{ line.canCloseDeals ? 'Can close deals' : "Can't close deals" }}</span
+            {{ line.inPodPay ? 'In Pod Pay' : 'Not in Pod Pay' }}</span
           >
         </p>
       }
     </section>
+
+    @if (canManageRoles) {
+      <app-member-roles [memberId]="member.id" [name]="member.name" [isMe]="member.isMe" />
+    }
 
     <!-- Change history -->
     <section

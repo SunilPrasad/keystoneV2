@@ -34,9 +34,6 @@ describe('member change history wording (REQ-SETUP-003b)', () => {
     expect(changeText({ field: 'inPodPay', before: 'true', after: 'false' })).toBe(
       'In Pod Pay turned off',
     );
-    expect(changeText({ field: 'canCloseDeals', before: null, after: 'true' })).toBe(
-      'Can close deals',
-    );
   });
 
   it('words weekly off and joining', () => {

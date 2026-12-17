@@ -16,7 +16,6 @@ export type RosterLineForm = FormGroup<{
   position: FormControl<Position>;
   fixedPay: FormControl<string>;
   inPodPay: FormControl<boolean>;
-  canCloseDeals: FormControl<boolean>;
 }>;
 
 export function rosterLineForm(start?: Partial<RosterLineRequest>): RosterLineForm {
@@ -27,19 +26,15 @@ export function rosterLineForm(start?: Partial<RosterLineRequest>): RosterLineFo
     position: new FormControl<Position>(position, { nonNullable: true }),
     fixedPay: new FormControl(start?.fixedPay?.toString() ?? '', { nonNullable: true }),
     inPodPay: new FormControl(start?.inPodPay ?? ticksFor(position), { nonNullable: true }),
-    canCloseDeals: new FormControl(start?.canCloseDeals ?? ticksFor(position), {
-      nonNullable: true,
-    }),
   });
 
   // A pod belongs to one team, so choosing another team clears the pod.
   form.controls.teamId.valueChanges.subscribe(() => form.controls.podId.setValue(''));
 
-  // Choosing a position pre-fills the two ticks again; the person can still change them.
-  form.controls.position.valueChanges.subscribe((value) => {
-    form.controls.inPodPay.setValue(ticksFor(value));
-    form.controls.canCloseDeals.setValue(ticksFor(value));
-  });
+  // Choosing a position pre-fills the tick again; the person can still change it.
+  form.controls.position.valueChanges.subscribe((value) =>
+    form.controls.inPodPay.setValue(ticksFor(value)),
+  );
   return form;
 }
 
@@ -53,11 +48,10 @@ export function toLineRequest(form: RosterLineForm): RosterLineRequest {
     position: value.position,
     fixedPay: value.fixedPay.trim() === '' ? Number.NaN : Number(value.fixedPay),
     inPodPay: value.inPodPay,
-    canCloseDeals: value.canCloseDeals,
   };
 }
 
-/** Team, pod, position, fixed pay and the two ticks (REQ-SETUP-003 roster line). */
+/** Team, pod, position, fixed pay and the "In Pod Pay" tick (REQ-SETUP-003 roster line). */
 @Component({
   selector: 'app-roster-line-fields',
   imports: [ReactiveFormsModule, HlmInputImports, HlmLabelImports, HlmNativeSelectImports],
@@ -134,10 +128,6 @@ export function toLineRequest(form: RosterLineForm): RosterLineRequest {
         <label class="flex min-h-11 items-center gap-3 text-body">
           <input type="checkbox" formControlName="inPodPay" class="size-5 accent-primary" />
           In Pod Pay
-        </label>
-        <label class="flex min-h-11 items-center gap-3 text-body">
-          <input type="checkbox" formControlName="canCloseDeals" class="size-5 accent-primary" />
-          Can close deals
         </label>
       }
     </div>

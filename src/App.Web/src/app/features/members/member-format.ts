@@ -16,7 +16,7 @@ export const positionOptions: Option<Position>[] = (
   ['Manager', 'SalesExecutive', 'SalesCoordinator', 'SeniorManager'] as Position[]
 ).map((value) => ({ value, label: positionLabels[value] }));
 
-/** "In Pod Pay" and "Can close deals" start ticked for the ASM and SEs; the person filling the form decides. */
+/** "In Pod Pay" starts ticked for the ASM and SEs; the person filling the form decides. */
 export function ticksFor(position: Position): boolean {
   return position === 'Manager' || position === 'SalesExecutive';
 }
@@ -90,8 +90,6 @@ export function changeText(item: MemberChangeItem): string {
       return arrow('Pay', (value) => money(Number(value)));
     case 'inPodPay':
       return tick('In Pod Pay', 'Not in Pod Pay');
-    case 'canCloseDeals':
-      return tick('Can close deals', "Can't close deals");
     case 'name':
       return arrow('Name', (value) => value);
     case 'email':

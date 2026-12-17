@@ -19,7 +19,6 @@ export interface MemberRow {
   position: Position | null;
   fixedPay: number | null;
   inPodPay: boolean | null;
-  canCloseDeals: boolean | null;
   weeklyOffDay: DayOfWeek | null;
   isMe: boolean;
   canManage: boolean;
@@ -83,7 +82,6 @@ export interface RosterLine {
   position: Position;
   fixedPay: number | null;
   inPodPay: boolean;
-  canCloseDeals: boolean;
 }
 
 export interface MemberDetail {
@@ -114,7 +112,6 @@ export interface RosterLineRequest {
   position: Position;
   fixedPay: number;
   inPodPay: boolean;
-  canCloseDeals: boolean;
 }
 
 /** Members join this month. With a first line, startMonth ("yyyy-MM", this month or later) is when the pod place starts. */
