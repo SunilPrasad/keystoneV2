@@ -55,6 +55,8 @@ const rahul: MemberDetail = {
     },
   ],
   warnings: [],
+  signIn: { isActive: true, status: 'NotInvited', lastSignInAt: null, invitationExpiresAt: null },
+  canManageLogins: true,
 };
 
 const list: Members = {
@@ -67,6 +69,7 @@ const list: Members = {
     { id: 'd1', name: 'Pod Manager' },
     { id: 'd2', name: 'Team Head' },
   ],
+  canManageLogins: true,
 };
 
 describe('MemberPage (REQ-SETUP-003)', () => {

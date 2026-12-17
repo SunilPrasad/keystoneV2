@@ -234,6 +234,7 @@
                 }
                 <th scope="col" class="px-4 py-3 font-semibold">In Pod Pay</th>
                 <th scope="col" class="px-4 py-3 font-semibold">Weekly off</th>
+                <th scope="col" class="px-4 py-3 font-semibold">Sign-in</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border">
@@ -273,6 +274,16 @@
                   }
                   <td class="px-4 py-3 text-text-secondary">{{ yesNo(member.inPodPay) }}</td>
                   <td class="px-4 py-3 text-text-secondary">{{ member.weeklyOffDay ?? 'None' }}</td>
+                  <td class="px-4 py-3">
+                    <app-member-sign-in-summary
+                      [name]="member.name"
+                      [signIn]="member.signIn"
+                      [leftDate]="member.leftDate"
+                      [canManage]="screen.canManageLogins"
+                      [busy]="inviting() === member.id"
+                      (invite)="invite(member)"
+                    />
+                  </td>
                 </tr>
               }
             </tbody>
@@ -284,7 +295,7 @@
           class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface md:hidden"
         >
           @for (member of visibleMembers(); track member.id) {
-            <li class="flex items-start">
+            <li class="flex flex-wrap items-start">
               @if (selectable().length > 0) {
                 <span class="flex min-h-14 w-12 shrink-0 items-center justify-center">
                   @if (canSelect(member)) {
@@ -333,6 +344,20 @@
                   >
                 </span>
               </a>
+              <div
+                class="w-full pr-4 pb-3"
+                [class.pl-12]="selectable().length > 0"
+                [class.pl-4]="selectable().length === 0"
+              >
+                <app-member-sign-in-summary
+                  [name]="member.name"
+                  [signIn]="member.signIn"
+                  [leftDate]="member.leftDate"
+                  [canManage]="screen.canManageLogins"
+                  [busy]="inviting() === member.id"
+                  (invite)="invite(member)"
+                />
+              </div>
             </li>
           }
         </ul>

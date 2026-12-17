@@ -27,6 +27,12 @@ const screen: Members = {
       weeklyOffDay: 'Sunday',
       isMe: false,
       canManage: true,
+      signIn: {
+        isActive: true,
+        status: 'Joined',
+        lastSignInAt: '2026-12-16T09:30:00Z',
+        invitationExpiresAt: null,
+      },
     },
     {
       id: 'm2',
@@ -45,6 +51,12 @@ const screen: Members = {
       weeklyOffDay: 'Tuesday',
       isMe: false,
       canManage: true,
+      signIn: {
+        isActive: true,
+        status: 'NotInvited',
+        lastSignInAt: null,
+        invitationExpiresAt: null,
+      },
     },
     {
       id: 'm3',
@@ -63,6 +75,12 @@ const screen: Members = {
       weeklyOffDay: 'Tuesday',
       isMe: false,
       canManage: true,
+      signIn: {
+        isActive: true,
+        status: 'Invited',
+        lastSignInAt: null,
+        invitationExpiresAt: '2026-12-24T09:00:00Z',
+      },
     },
   ],
   pods: [
@@ -97,6 +115,7 @@ const screen: Members = {
     { id: 'd1', name: 'Pod Manager' },
     { id: 'd2', name: 'Sales Coordinator' },
   ],
+  canManageLogins: true,
 };
 
 describe('MembersPage (REQ-SETUP-003)', () => {
@@ -312,5 +331,42 @@ describe('MembersPage (REQ-SETUP-003)', () => {
 
     expect(page(fixture).querySelector('input[aria-label^="Select"]')).toBeNull();
     expect(page(fixture).textContent).not.toContain('Remove from company');
+  });
+
+  it("shows each member's sign-in status and last sign-in (REQ-SETUP-005 AC-1, AC-11)", async () => {
+    const fixture = await renderRentals();
+    const text = page(fixture).textContent ?? '';
+
+    expect(text).toContain('Joined');
+    expect(text).toContain('Not invited');
+    expect(text).toContain('Last sign-in: Never');
+    expect(text).toContain('Last sign-in: 16 Dec 2026');
+  });
+
+  it('invites from the list and shows the new status (REQ-SETUP-005 AC-1)', async () => {
+    const fixture = await renderRentals();
+    expect(page(fixture).querySelector('button[aria-label="Invite Rahul"]')).toBeNull();
+
+    (page(fixture).querySelector('button[aria-label="Invite Meera"]') as HTMLButtonElement).click();
+    http.expectOne({ method: 'POST', url: '/api/members/m2/invitation' }).flush({
+      memberId: 'm2',
+      status: 'Invited',
+      isActive: true,
+      lastSignInAt: null,
+      invitationExpiresAt: '2026-12-24T09:00:00Z',
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(page(fixture).textContent).toContain('Invitation sent to Meera.');
+    expect(page(fixture).querySelector('button[aria-label="Invite Meera"]')).toBeNull();
+  });
+
+  it('hides Invite from people without Manage logins (REQ-SETUP-005 AC-1)', async () => {
+    const fixture = await render({ ...screen, canManageLogins: false });
+    set(fixture, '#team-filter', 't1');
+
+    expect(page(fixture).querySelector('button[aria-label^="Invite"]')).toBeNull();
+    expect(page(fixture).textContent).toContain('Not invited');
   });
 });

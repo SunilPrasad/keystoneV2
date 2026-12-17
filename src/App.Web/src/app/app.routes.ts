@@ -10,6 +10,13 @@ export const routes: Routes = [
     title: 'Sign in · Keystone',
   },
   {
+    // REQ-SETUP-005: opened from the invitation email, before anyone is signed in.
+    path: 'invitation/:token',
+    loadComponent: () =>
+      import('./features/invitations/accept-invitation-page').then((m) => m.AcceptInvitationPage),
+    title: 'Join · Keystone',
+  },
+  {
     path: '',
     component: Shell,
     canActivate: [signedInGuard],

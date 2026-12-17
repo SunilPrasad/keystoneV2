@@ -31,14 +31,17 @@ import { changeMeta, changeText, changeTitle, longDate, money } from './member-f
 import { MembersApi } from './members.api';
 import {
   DesignationOption,
+  MemberAccess,
   MemberDetail,
   MemberWeeklyOffChoice,
   RosterLine,
   TeamOption,
+  toSignIn,
 } from './members.models';
 import { Session } from '../../core/session';
 import { MemberRoles } from '../roles/member-roles';
 import { DesignationField } from './designation-field';
+import { MemberSignInCard } from './member-sign-in-card';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
 
 type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
@@ -64,6 +67,7 @@ type Mode = 'view' | 'edit' | 'change' | 'weeklyOff';
     RosterLineFields,
     DesignationField,
     MemberRoles,
+    MemberSignInCard,
   ],
   providers: [
     provideIcons({
@@ -211,6 +215,14 @@ export class MemberPage implements OnInit {
       this.designations.set(list.designations);
     } catch (error) {
       this.loadError.set(problemMessage(error));
+    }
+  }
+
+  /** REQ-SETUP-005: the sign-in card changed this member's access. */
+  protected accessChanged(access: MemberAccess): void {
+    const member = this.member();
+    if (member) {
+      this.member.set({ ...member, signIn: toSignIn(access) });
     }
   }
 
