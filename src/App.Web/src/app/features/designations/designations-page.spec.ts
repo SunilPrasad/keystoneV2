@@ -97,6 +97,20 @@ describe('DesignationsPage (REQ-SETUP-008)', () => {
     );
   });
 
+  it('adds a suggested sales designation with one click, offering only ones not there yet', async () => {
+    const fixture = await render();
+    const suggestions = page(fixture).querySelector('section[aria-label="Suggestions"]');
+
+    expect(suggestions?.textContent).toContain('Team Leader');
+    expect(suggestions?.querySelector('[aria-label="Add Sales Executive"]')).toBeNull();
+    click(fixture, 'Add Team Leader');
+
+    const request = http.expectOne('/api/designations');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ name: 'Team Leader' });
+    request.flush(list);
+  });
+
   it('renames a designation', async () => {
     const fixture = await render();
     click(fixture, 'Rename Sales Executive');

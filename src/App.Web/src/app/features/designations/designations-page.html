@@ -30,6 +30,8 @@
       <app-error-alert [message]="addError()" />
     </form>
 
+    <app-designation-suggestions [names]="suggestions()" [busy]="busy()" (picked)="add($event)" />
+
     @if (screen.designations.length > 0) {
       <ul
         class="flex flex-col divide-y divide-border rounded-card border border-border bg-surface"
@@ -41,7 +43,7 @@
       </ul>
     } @else {
       <p class="text-center text-sm text-text-muted">
-        No designations yet. Add your company's first one above.
+        No designations yet. Pick from the suggestions or add your own above.
       </p>
     }
   </div>
