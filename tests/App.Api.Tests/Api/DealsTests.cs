@@ -257,7 +257,7 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
         await ShouldBeRefusedAsync(response, message);
     }
 
-    [Fact]
+    [Fact, Trait("AC", "REQ-SETUP-004 AC-9")]
     public async Task A_sales_coordinator_sees_and_logs_their_own_pods_deals_only()
     {
         using var setup = await SetUpAsync();
@@ -269,7 +269,8 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
 
         screen.Pods.Select(pod => pod.PodName).Should().Equal("Pod A");
         screen.Deals.Should().ContainSingle().Which.ClosedByName.Should().Be("Priya");
-        screen.Form!.Closers.Select(person => person.Name).Should().Equal("Priya", "Rahul");
+        screen.Form!.Closers.Select(person => person.Name).Should().Equal(
+            ["Priya", "Rahul", "Sam Member"], "REQ-SETUP-004 AC-10: the coordinator's own role gives Close deals, so they can close too; Vikram is in Pod B");
         otherPod.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
