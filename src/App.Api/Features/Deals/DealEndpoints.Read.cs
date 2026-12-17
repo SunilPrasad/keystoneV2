@@ -1,4 +1,5 @@
 using App.Api.Platform.Errors;
+using App.Api.Platform.Permissions;
 using App.Domain.Common;
 using App.Domain.Deals;
 using App.Domain.Organisation;
@@ -58,7 +59,8 @@ public static partial class DealEndpoints
                 : null;
         }
 
-        var visiblePods = pods.Where(pod => pod.TeamId == chosen.Id && access.CanSeePod(chosen.Id, pod.Id)).ToList();
+        var teamPods = pods.Where(pod => pod.TeamId == chosen.Id).ToList();
+        var visiblePods = teamPods.Where(pod => access.CanSeePod(chosen.Id, pod.Id)).ToList();
         var visiblePodIds = visiblePods.Select(pod => pod.Id).ToList();
         var firstDay = month.FirstDay;
         var lastDay = month.LastDay;
@@ -66,6 +68,7 @@ public static partial class DealEndpoints
             .Where(deal => deal.TeamId == chosen.Id && deal.DealDate >= firstDay && deal.DealDate <= lastDay && visiblePodIds.Contains(deal.PodId))
             .OrderByDescending(deal => deal.DealDate).ThenByDescending(deal => deal.CreatedAt)
             .ToListAsync(cancellationToken);
+        deals = [.. deals.Where(deal => access.CanSee(deal.ClosedByMemberId, deal.TeamId, deal.PodId))];
         var peopleIds = deals.Select(deal => deal.ClosedByMemberId)
             .Concat(deals.Where(deal => deal.CoordinatorMemberId != null).Select(deal => deal.CoordinatorMemberId!.Value))
             .Distinct()
@@ -73,7 +76,7 @@ public static partial class DealEndpoints
         var names = await database.Members.AsNoTracking().IgnoreQueryFilters([KeystoneDbContext.SoftDeleteFilter])
             .Where(member => peopleIds.Contains(member.Id))
             .ToDictionaryAsync(member => member.Id, member => member.Name, cancellationToken);
-        var podNames = visiblePods.ToDictionary(pod => pod.Id, pod => pod.Name);
+        var podNames = teamPods.ToDictionary(pod => pod.Id, pod => pod.Name);
 
         var rows = deals.Select(deal => new DealResponse(
             deal.Id,
@@ -91,7 +94,7 @@ public static partial class DealEndpoints
             podNames[deal.PodId],
             deal.CoordinatorMemberId,
             deal.CoordinatorMemberId is { } coordinator ? names.GetValueOrDefault(coordinator) : null,
-            editable && access.CanLogFor(chosen.Id, deal.PodId))).ToList();
+            editable && access.CanChange(deal.ClosedByMemberId, deal.TeamId, deal.PodId))).ToList();
 
         var target = await context.Targets.ForMonthAsync(chosen.Id, month, cancellationToken);
         var podRows = visiblePods.Select(pod =>
@@ -103,18 +106,23 @@ public static partial class DealEndpoints
 
         var net = deals.Sum(deal => deal.Net);
         var totals = new DealTotalsResponse(net, deals.Count, deals.Count == 0 ? null : decimal.Round(net / deals.Count, 2, MidpointRounding.AwayFromZero));
-        var form = editable && visiblePods.Count > 0
-            ? await FormAsync(context, chosen.Id, visiblePodIds, podNames, month, calendar.Today, cancellationToken)
+        var loggablePodIds = teamPods.Where(pod => access.CanLogInPod(chosen.Id, pod.Id)).Select(pod => pod.Id).ToList();
+        var form = editable && loggablePodIds.Count > 0
+            ? await FormAsync(context, access, chosen.Id, loggablePodIds, podNames, month, calendar.Today, cancellationToken)
             : null;
 
         return new DealsResponse(calendar.CurrentMonth.ToString(), month.ToString(), editable, visibleTeams, chosen.Id, totals, podRows, rows, form);
     }
 
-    /// <summary>AC-2: whose deal can be anyone in a visible pod this month who can close deals; coordinators are the team's Sales Coordinators.</summary>
+    /// <summary>
+    /// Whose deal can be anyone in a pod this month with "Close deals" from one of their roles, whom the viewer may log
+    /// for (REQ-SETUP-004 AC-10); coordinators are the team's Sales Coordinators.
+    /// </summary>
     private static async Task<DealFormOptions> FormAsync(
         DealRequestContext context,
+        DealAccess access,
         Guid teamId,
-        IReadOnlyList<Guid> visiblePodIds,
+        IReadOnlyList<Guid> loggablePodIds,
         Dictionary<Guid, string> podNames,
         MonthKey month,
         DateOnly today,
@@ -128,14 +136,15 @@ public static partial class DealEndpoints
                 line.MemberId,
                 line.PodId,
                 line.Position,
-                line.CanCloseDeals,
                 member.Name,
             })
             .OrderBy(line => line.Name)
             .ToListAsync(cancellationToken);
 
+        var canClose = await PermissionHolders.MemberIdsAsync(context.Database, PermissionCodes.DealsClose, cancellationToken);
         var closers = lines
-            .Where(line => line.CanCloseDeals && line.PodId is { } pod && visiblePodIds.Contains(pod))
+            .Where(line => line.PodId is { } pod && loggablePodIds.Contains(pod) && canClose.Contains(line.MemberId)
+                && access.CanLogFor(line.MemberId, teamId, pod))
             .Select(line => new DealPersonOption(line.MemberId, line.Name, podNames[line.PodId!.Value]))
             .ToList();
         var coordinators = lines

@@ -23,14 +23,17 @@ public static partial class DealEndpoints
     public const string ClosedByMessage = "Choose whose deal this is: someone in a pod this month who can close deals.";
     public const string CoordinatorMessage = "Choose a Sales Coordinator in the same team, or leave it empty.";
     public const string ScopeMessage = "You can only log deals for your own part of the company.";
+    public const string LogDeniedMessage = "You don't have permission to log deals.";
+    public const string ChangeDeniedMessage = "You don't have permission to change deals.";
+    public const string ChangeScopeMessage = "You can only change deals in your own part of the company.";
 
     public static IEndpointRouteBuilder MapDealEndpoints(this IEndpointRouteBuilder app)
     {
         var deals = app.MapGroup("/api/deals");
-        deals.MapGet("/", GetAsync).RequirePermission(PermissionCodes.MembersView, DeniedMessage);
-        deals.MapPost("/", LogAsync).RequirePermission(PermissionCodes.MembersView, DeniedMessage);
-        deals.MapPut("/{dealId:guid}", ChangeAsync).RequirePermission(PermissionCodes.MembersView, DeniedMessage);
-        deals.MapDelete("/{dealId:guid}", RemoveAsync).RequirePermission(PermissionCodes.MembersView, DeniedMessage);
+        deals.MapGet("/", GetAsync).RequirePermission(PermissionCodes.DealsView, DeniedMessage);
+        deals.MapPost("/", LogAsync).RequirePermission(PermissionCodes.DealsClose, LogDeniedMessage);
+        deals.MapPut("/{dealId:guid}", ChangeAsync).RequirePermission(PermissionCodes.DealsEdit, ChangeDeniedMessage);
+        deals.MapDelete("/{dealId:guid}", RemoveAsync).RequirePermission(PermissionCodes.DealsEdit, ChangeDeniedMessage);
         return app;
     }
 

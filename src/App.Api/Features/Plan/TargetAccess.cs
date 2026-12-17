@@ -8,7 +8,7 @@ namespace App.Api.Features.Plan;
 
 /// <summary>
 /// What the signed-in member may see and set on Plan › Pod targets (REQ-PLAN-001 AC-9, AC-10), judged against where
-/// they sit this month. Seeing a pod's target follows "View members"; Pod Pay follows "View fixed pay"; changing a
+/// they sit this month. Seeing a pod's target follows "View targets" (REQ-SETUP-004 AC-9); Pod Pay follows "View fixed pay"; changing a
 /// target follows "Set targets". The team target and settings need a scope that covers the whole team.
 /// </summary>
 internal sealed class TargetAccess
@@ -37,7 +37,7 @@ internal sealed class TargetAccess
 
         return new TargetAccess(
             viewer,
-            await permissions.ScopeOfAsync(PermissionCodes.MembersView, cancellationToken),
+            await permissions.ScopeOfAsync(PermissionCodes.TargetsView, cancellationToken),
             await permissions.ScopeOfAsync(PermissionCodes.SalariesView, cancellationToken),
             await permissions.ScopeOfAsync(PermissionCodes.TargetsSet, cancellationToken));
     }

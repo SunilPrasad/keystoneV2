@@ -8,7 +8,7 @@ Non-negotiable:
 
 1. Tenant and access come from the signed-in session plus the `members` table (this project's name for the skill's `memberships`). Never from the request body or URL. Sign-in is built into Keystone (REQ-PLAT-003): no Auth0 or other provider for now, so read the skill's Auth0 sections as "our own sign-in". Only `SignInService` touches the platform tables `logins` and `login_sessions`.
 2. Tenant isolation is enforced twice: every tenant-owned table has `tenant_id`, an EF Core global query filter and one forced RLS tenant-isolation policy.
-3. Permissions live in the API only. They come from the member's security groups (`security_groups`, `security_group_permissions`, `security_group_members`), each permission with a scope: Own, Pod, Team or Company. Every endpoint declares a permission. 401 unauthenticated, 403 not permitted, 404 other tenant or not found. Never put role rules in SQL policies.
+3. Permissions live in the API only. They come from the member's roles (`roles`, `role_permissions`, `role_members`), each permission with a scope: Own, Pod, Team or Company. Companies create their own roles; only the built-in Admin role manages them. Roles never affect pay, targets or any other calculation. Every endpoint declares a permission. 401 unauthenticated, 403 not permitted, 404 other tenant or not found. Never put role rules in SQL policies.
 4. Business rules live in `App.Domain` as pure functions. Money is `decimal` / `numeric(14,2)`.
 5. No hard-coded business values; they are tenant settings.
 6. Ask before changing pay calculations, permissions, tenant isolation, schemas with data, or public API contracts.

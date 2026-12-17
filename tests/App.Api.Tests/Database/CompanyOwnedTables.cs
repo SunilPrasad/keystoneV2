@@ -15,14 +15,14 @@ public static class CompanyOwnedTables
             insert into roster (tenant_id, id, member_id, team_id, pod_id, position, fixed_pay, from_month)
               values (@tenant, gen_random_uuid(), @member, @team, @pod, 'SalesExecutive', 1, date '2030-01-01')
             """,
-        ["security_groups"] = "insert into security_groups (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'Managers')",
-        ["security_group_permissions"] = """
-            insert into security_group_permissions (tenant_id, security_group_id, permission_code, scope)
-              values (@tenant, @group, 'members.manage', 'Company')
+        ["roles"] = "insert into roles (tenant_id, id, name) values (@tenant, gen_random_uuid(), 'Managers')",
+        ["role_permissions"] = """
+            insert into role_permissions (tenant_id, role_id, permission_code, scope)
+              values (@tenant, @role, 'members.manage', 'Company')
             """,
-        ["security_group_members"] = """
-            insert into security_group_members (tenant_id, security_group_id, member_id)
-              values (@tenant, @group, @member)
+        ["role_members"] = """
+            insert into role_members (tenant_id, role_id, member_id)
+              values (@tenant, @role, @member)
             """,
         ["invitations"] = """
             insert into invitations (tenant_id, id, member_id, email, token_hash, status, expires_at)

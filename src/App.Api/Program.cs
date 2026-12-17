@@ -5,6 +5,7 @@ using App.Api.Features.Deals;
 using App.Api.Features.Home;
 using App.Api.Features.Members;
 using App.Api.Features.Plan;
+using App.Api.Features.Roles;
 using App.Api.Features.SignIn;
 using App.Api.Features.Teams;
 using App.Api.Platform.Audit;
@@ -56,6 +57,7 @@ app.MapMemberEndpoints();
 app.MapTargetEndpoints();
 app.MapDealEndpoints();
 app.MapHomeEndpoints();
+app.MapRoleEndpoints();
 
 app.Run();
 

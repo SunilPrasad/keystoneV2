@@ -17,9 +17,9 @@ Use these words, and only these, in specs, C#, SQL, Angular and the UI.
 | Company settings | The settings a company edits itself: name, time zone, financial-year start, default weekly off day. | `CompanySettings`, `company_settings`, `company_weekly_off` |
 | Financial year | The company's 12-month year, starting in its chosen month. Labelled "FY 2026-27" (or "FY 2026" when it starts in January). | `FinancialYear` |
 | Weekly off day | The day of the week a person doesn't work. Company default, overridable per team and per person, changed from a chosen month. | `WeeklyOffChange`, `company_weekly_off` |
-| Security group | A named set of permissions, each with a scope, that members are added to. | `SecurityGroup`, `security_groups` |
-| Admin group | The built-in security group with every permission at Company scope. Cannot be edited or deleted. | `is_system = true` |
-| Permission | One action the app checks, for example `deals.edit`. The list is fixed by the product. | `Permission`, `permissions` |
+| Role | A company's own named set of accesses, each with a scope. A person can have several roles; their accesses add up and the wider scope wins. Roles decide access only, never pay or targets. (Was "security group".) | `Role`, `roles`, `role_permissions`, `role_members` |
+| Admin role | The built-in role with every access at Company scope. Its name is fixed; it can't be changed or deleted and always has at least one person. The only role that manages roles. | `is_admin = true` |
+| Access | One action the app checks, for example "Close deals". The list is fixed by the product; companies choose which roles get which. Called a permission in code. | `Permission`, `permissions` |
 | Scope | Whose data a permission covers: Own, Pod, Team or Company. | `PermissionScope` |
 | Invitation | An email asking a member to sign in for the first time. | `Invitation`, `invitations` |
 | Audit log | The record of important changes: who, when, what, before and after. | `AuditEntry`, `audit_log` |

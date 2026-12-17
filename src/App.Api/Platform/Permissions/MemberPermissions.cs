@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace App.Api.Platform.Permissions;
 
 /// <summary>
-/// What the signed-in member may do, from their security groups (REQ-SETUP-004): permissions add up, and when two
-/// groups give the same action the wider scope wins. The Admin group always has every permission at Company scope.
+/// What the signed-in member may do, from their roles (REQ-SETUP-004): permissions add up, and when two roles give
+/// the same action the wider scope wins. The Admin role always has every permission at Company scope.
 /// Loaded once per request.
 /// </summary>
 public sealed class MemberPermissions(KeystoneDbContext database, RequestTenantContext tenantContext)
@@ -32,28 +32,28 @@ public sealed class MemberPermissions(KeystoneDbContext database, RequestTenantC
             return new Dictionary<string, PermissionScope>();
         }
 
-        var groups = await database.SecurityGroupMembers
+        var roles = await database.RoleMembers
             .AsNoTracking()
             .Where(link => link.MemberId == memberId)
-            .Join(database.SecurityGroups, link => link.SecurityGroupId, group => group.Id, (link, group) => new { group.Id, group.IsSystem })
+            .Join(database.Roles, link => link.RoleId, role => role.Id, (link, role) => new { role.Id, role.IsAdmin })
             .ToListAsync(cancellationToken);
 
-        if (groups.Any(group => group.IsSystem))
+        if (roles.Any(role => role.IsAdmin))
         {
             return await database.Permissions
                 .AsNoTracking()
                 .ToDictionaryAsync(permission => permission.Code, _ => PermissionScope.Company, cancellationToken);
         }
 
-        var groupIds = groups.Select(group => group.Id).ToList();
-        var grants = await database.SecurityGroupPermissions
+        var roleIds = roles.Select(role => role.Id).ToList();
+        var grants = await database.RolePermissions
             .AsNoTracking()
-            .Where(grant => groupIds.Contains(grant.SecurityGroupId))
+            .Where(grant => roleIds.Contains(grant.RoleId))
             .Select(grant => new { grant.PermissionCode, grant.Scope })
             .ToListAsync(cancellationToken);
 
         return grants
             .GroupBy(grant => grant.PermissionCode)
-            .ToDictionary(group => group.Key, group => group.Max(grant => grant.Scope));
+            .ToDictionary(group => group.Key, group => RoleRules.Widest(group.Select(grant => grant.Scope)));
     }
 }

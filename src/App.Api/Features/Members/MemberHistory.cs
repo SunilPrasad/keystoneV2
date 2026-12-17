@@ -14,7 +14,7 @@ internal sealed record MemberAuditEntry(string Action, string? Before, string? A
 /// </summary>
 internal static class MemberHistory
 {
-    private static readonly string[] LineFields = ["team", "pod", "position", "pay", "inPodPay", "canCloseDeals"];
+    private static readonly string[] LineFields = ["team", "pod", "position", "pay", "inPodPay"];
     private static readonly string[] DetailFields = ["name", "email"];
 
     public static IReadOnlyList<MemberChange> Build(
@@ -149,7 +149,6 @@ internal static class MemberHistory
                 ? pay.GetDecimal().ToString("0.00", CultureInfo.InvariantCulture)
                 : null,
             ["inPodPay"] = Text(line, "inPodPay"),
-            ["canCloseDeals"] = Text(line, "canCloseDeals"),
         };
     }
 

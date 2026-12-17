@@ -85,7 +85,7 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
         screen.Pods.Single(pod => pod.PodName == "Pod A").NetBrokerage.Should().Be(0m);
     }
 
-    [Fact, Trait("AC", "REQ-DEAL-001 AC-2")]
+    [Fact, Trait("AC", "REQ-DEAL-001 AC-2"), Trait("AC", "REQ-SETUP-004 AC-10")]
     public async Task Only_someone_in_a_pod_who_can_close_deals_can_be_whose_deal()
     {
         using var setup = await SetUpAsync();
@@ -102,11 +102,12 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
         form.Coordinators.Select(person => person.Name).Should().Equal("Sana");
     }
 
-    [Fact, Trait("AC", "REQ-DEAL-001 AC-2")]
-    public async Task A_sales_coordinator_who_can_close_deals_can_be_whose_deal()
+    [Fact, Trait("AC", "REQ-DEAL-001 AC-2"), Trait("AC", "REQ-SETUP-004 AC-10")]
+    public async Task A_sales_coordinator_given_close_deals_can_be_whose_deal()
     {
         using var setup = await SetUpAsync();
-        var closingCoordinator = await RentalsTeam.AddAsync(setup.Admin, "Asha", RentalsTeam.Line(setup.TeamId, setup.PodB, Position.SalesCoordinator, 18_000m, canCloseDeals: true));
+        var closingCoordinator = await RentalsTeam.AddAsync(setup.Admin, "Asha", RentalsTeam.Line(setup.TeamId, setup.PodB, Position.SalesCoordinator, 18_000m));
+        await setup.Company.GiveRoleAsync(database, closingCoordinator, TestRoles.Closer);
 
         var screen = await LogAsync(setup.Admin, Deal(closingCoordinator, coordinator: setup.People["Sana"]));
 
@@ -287,5 +288,27 @@ public sealed class DealsTests(DatabaseFixture database) : IDisposable
         change.StatusCode.Should().Be(HttpStatusCode.NotFound);
         read.StatusCode.Should().Be(HttpStatusCode.NotFound);
         anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact, Trait("AC", "REQ-SETUP-004 AC-9")]
+    public async Task Seeing_logging_and_changing_deals_each_follow_their_own_access_and_scope()
+    {
+        using var setup = await SetUpAsync();
+        using var salesperson = await setup.SignedInMemberAsync(
+            database, _api, TestRoles.Salesperson, RentalsTeam.Line(setup.TeamId, setup.PodA, Position.SalesExecutive, 20_000m));
+        await LogAsync(setup.Admin, Deal(setup.People["Priya"]));
+
+        var screen = await GetAsync(salesperson, setup);
+        var me = screen.Form!.Closers.Should().ContainSingle().Subject;
+        var mine = await LogAsync(salesperson, Deal(me.MemberId, property: "Flat 7"));
+        var forPriya = await salesperson.PostAsync("/api/deals", Deal(setup.People["Priya"]));
+        var change = await salesperson.PutAsync($"/api/deals/{mine.Deals.Single().Id}", Deal(me.MemberId, property: "Flat 8"));
+        var remove = await salesperson.DeleteAsync($"/api/deals/{mine.Deals.Single().Id}");
+
+        screen.Deals.Should().BeEmpty("with Own scope they see only their own deals, not Priya's");
+        mine.Deals.Should().ContainSingle().Which.Should().Match<DealResponse>(deal => deal.Property == "Flat 7" && !deal.CanChange);
+        forPriya.StatusCode.Should().Be(HttpStatusCode.Forbidden, "Close deals with Own scope logs only your own deals");
+        change.StatusCode.Should().Be(HttpStatusCode.Forbidden, "changing a deal needs Edit and delete deals");
+        remove.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

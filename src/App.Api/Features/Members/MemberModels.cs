@@ -26,7 +26,6 @@ public sealed record MemberRow(
     Position? Position,
     decimal? FixedPay,
     bool? InPodPay,
-    bool? CanCloseDeals,
     DayOfWeek? WeeklyOffDay,
     bool IsMe,
     bool CanManage);
@@ -75,7 +74,7 @@ public enum MemberChangeKind
 public sealed record MemberChange(
     MemberChangeKind Kind, string? FromMonth, DateTimeOffset ChangedAt, string? ChangedBy, IReadOnlyList<MemberChangeItem> Items);
 
-/// <summary>Field is one of: joined, team, pod, position, pay, inPodPay, canCloseDeals, name, email, weeklyOff, leftDate.</summary>
+/// <summary>Field is one of: joined, team, pod, position, pay, inPodPay, name, email, weeklyOff, leftDate.</summary>
 public sealed record MemberChangeItem(string Field, string? Before, string? After);
 
 public sealed record MemberWeeklyOffChangeResponse(string FromMonth, MemberWeeklyOffChoice Choice, DayOfWeek? Day);
@@ -91,12 +90,11 @@ public sealed record RosterLineResponse(
     string? PodName,
     Position Position,
     decimal? FixedPay,
-    bool InPodPay,
-    bool CanCloseDeals);
+    bool InPodPay);
 
 /// <summary>Where a member sits from a month, and on what pay.</summary>
 public sealed record RosterLineRequest(
-    Guid TeamId, Guid? PodId, Position Position, decimal FixedPay, bool InPodPay, bool CanCloseDeals);
+    Guid TeamId, Guid? PodId, Position Position, decimal FixedPay, bool InPodPay);
 
 /// <summary>
 /// Add a member to the company this month. FirstLine is empty for someone outside sales; StartMonth ("yyyy-MM", this

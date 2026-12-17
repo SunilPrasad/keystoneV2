@@ -44,11 +44,11 @@ public sealed class KeystoneDbContext(
 
     public DbSet<MemberWeeklyOff> MemberWeeklyOff => Set<MemberWeeklyOff>();
 
-    public DbSet<SecurityGroup> SecurityGroups => Set<SecurityGroup>();
+    public DbSet<Role> Roles => Set<Role>();
 
-    public DbSet<SecurityGroupPermission> SecurityGroupPermissions => Set<SecurityGroupPermission>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
-    public DbSet<SecurityGroupMember> SecurityGroupMembers => Set<SecurityGroupMember>();
+    public DbSet<RoleMember> RoleMembers => Set<RoleMember>();
 
     public DbSet<Invitation> Invitations => Set<Invitation>();
 

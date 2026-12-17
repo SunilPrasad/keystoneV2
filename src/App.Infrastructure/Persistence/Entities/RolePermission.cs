@@ -2,9 +2,10 @@ using App.Domain.Security;
 
 namespace App.Infrastructure.Persistence.Entities;
 
-public sealed class SecurityGroupPermission : TenantOwnedEntity
+/// <summary>A permission a role gives, with whose data it covers.</summary>
+public sealed class RolePermission : TenantOwnedEntity
 {
-    public Guid SecurityGroupId { get; set; }
+    public Guid RoleId { get; set; }
 
     public required string PermissionCode { get; set; }
 
