@@ -21,6 +21,7 @@ public static class AuthenticationSetup
         services.Configure<SignInOptions>(configuration.GetSection(SignInOptions.Section));
         services.AddSingleton<IPasswordHasher<App.Infrastructure.Persistence.Entities.Login>, PasswordHasher<App.Infrastructure.Persistence.Entities.Login>>();
         services.AddScoped<SignInService>();
+        services.AddScoped<MemberLogins>();
 
         services
             .AddAuthentication(SessionCookie.Scheme)

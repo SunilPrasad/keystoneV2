@@ -17,6 +17,9 @@ public static class TestRoles
     /// <summary>Sees and logs only their own deals, and can't change them.</summary>
     public const string Salesperson = "Salesperson";
 
+    /// <summary>REQ-SETUP-005: sends invitations and switches people Active or Inactive, nothing else.</summary>
+    public const string LoginManager = "Login Manager";
+
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<(string Code, string Scope)>> Grants =
         new Dictionary<string, IReadOnlyList<(string Code, string Scope)>>
         {
@@ -26,6 +29,7 @@ public static class TestRoles
             [Se] = Every("Own", "home.view", "deals.view", "members.view", "targets.view"),
             [Closer] = Every("Own", "deals.close"),
             [Salesperson] = Every("Own", "deals.view", "deals.close"),
+            [LoginManager] = Every("Company", "invitations.manage"),
         };
 
     private static (string Code, string Scope)[] Every(string scope, params string[] codes) =>

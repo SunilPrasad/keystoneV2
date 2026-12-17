@@ -23,6 +23,7 @@ internal sealed class MemberConfiguration : IEntityTypeConfiguration<Member>
         });
         builder.Property(member => member.Name).HasMaxLength(200);
         builder.Property(member => member.Email).HasMaxLength(320);
+        builder.Property(member => member.IsActive).HasDefaultValue(true);
 
         // REQ-SETUP-008: the foreign key includes tenant_id, so it can only be a designation of the same company.
         builder.HasOne<Designation>()

@@ -44,6 +44,8 @@ public static partial class MemberEndpoints
 
     public static string EmailTakenMessage(string email) => $"Someone in this company already uses {email}.";
 
+    public static string JoinedEmailMessage(string name) => $"{name} has already joined, so their sign-in email can't be changed.";
+
     public static string AddsNothingWarning(string name) =>
         $"{name} adds nothing to Pod Pay, so the pod's target won't include them.";
 

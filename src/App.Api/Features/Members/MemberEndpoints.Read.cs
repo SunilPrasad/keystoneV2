@@ -19,7 +19,7 @@ public static partial class MemberEndpoints
 
         var members = await database.Members.AsNoTracking()
             .OrderBy(row => row.Name)
-            .Select(row => new { row.Id, row.Name, row.Email, row.JoinedDate, row.LeftDate, row.DesignationId })
+            .Select(row => new { row.Id, row.Name, row.Email, row.JoinedDate, row.LeftDate, row.DesignationId, row.IsActive, row.LastLoginAt })
             .ToListAsync(cancellationToken);
         var designations = await DesignationOptionsAsync(database, cancellationToken);
         var designationNames = designations.ToDictionary(designation => designation.Id, designation => designation.Name);
@@ -41,6 +41,7 @@ public static partial class MemberEndpoints
         var lineOf = lines.ToDictionary(line => line.MemberId);
         var memberNames = members.ToDictionary(row => row.Id, row => row.Name);
 
+        var logins = await context.LoginsAsync(cancellationToken);
         var rows = new List<MemberRow>();
         foreach (var member in members)
         {
@@ -76,7 +77,8 @@ public static partial class MemberEndpoints
                     memberDays[member.Id],
                     line is null ? WeeklyOffSchedule.DayFor(month, companyDays) : TeamWeeklyOffSchedule.DayFor(month, teamDays[line.TeamId], companyDays)),
                 member.Id == access.Viewer.MemberId,
-                access.CanManage(placement)));
+                access.CanManage(placement),
+                MemberRequest.SignInFor(member.IsActive, member.LastLoginAt, logins.GetValueOrDefault(member.Id))));
         }
 
         var summaries = new List<PodSummary>();
@@ -109,7 +111,8 @@ public static partial class MemberEndpoints
                 pods.Where(pod => pod.TeamId == team.Id && access.CanPlace(team.Id, pod.Id)).Select(pod => new PodOption(pod.Id, pod.Name)).ToList()))
             .ToList();
 
-        return Results.Ok(new MembersResponse(month.ToString(), access.HasManage, rows, summaries, options, designations));
+        return Results.Ok(new MembersResponse(
+            month.ToString(), access.HasManage, rows, summaries, options, designations, await context.CanManageLoginsAsync(cancellationToken)));
     }
 
     private static async Task<IResult> GetAsync(Guid memberId, MemberRequest context, CancellationToken cancellationToken)
@@ -185,7 +188,9 @@ public static partial class MemberEndpoints
                 canViewPay ? line.FixedPay : null,
                 line.InPodPay)).ToList(),
             changes,
-            warnings);
+            warnings,
+            MemberRequest.SignInFor(member.IsActive, member.LastLoginAt, (await context.LoginsAsync(cancellationToken)).GetValueOrDefault(member.Id)),
+            await context.CanManageLoginsAsync(cancellationToken));
     }
 
     /// <summary>REQ-SETUP-008: the company's designations, for the picker and for names beside people.</summary>

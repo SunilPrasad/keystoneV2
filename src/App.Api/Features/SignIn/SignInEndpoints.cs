@@ -19,6 +19,7 @@ public static class SignInEndpoints
 {
     public const string IncorrectMessage = "Email or password is incorrect.";
     public const string LockedMessage = "Too many attempts. Try again in 15 minutes.";
+    public const string InactiveMessage = "Your access has ended. Contact your admin.";
 
     public static void MapSignInEndpoints(this IEndpointRouteBuilder app)
     {
@@ -48,6 +49,8 @@ public static class SignInEndpoints
         {
             case SignInOutcome.Locked:
                 return Results.Problem(detail: LockedMessage, statusCode: StatusCodes.Status429TooManyRequests, title: "Locked.");
+            case SignInOutcome.Inactive:
+                return Results.Problem(detail: InactiveMessage, statusCode: StatusCodes.Status403Forbidden, title: "Access ended.");
             case SignInOutcome.Incorrect:
                 return Results.Problem(detail: IncorrectMessage, statusCode: StatusCodes.Status401Unauthorized, title: "Not signed in.");
         }
