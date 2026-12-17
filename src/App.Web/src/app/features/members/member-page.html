@@ -234,6 +234,17 @@
       }
     </section>
 
+    <app-member-sign-in-card
+      [memberId]="member.id"
+      [name]="member.name"
+      [email]="member.email"
+      [signIn]="member.signIn"
+      [leftDate]="member.leftDate"
+      [isMe]="member.isMe"
+      [canManage]="member.canManageLogins"
+      (changed)="accessChanged($event)"
+    />
+
     @if (canManageRoles) {
       <app-member-roles [memberId]="member.id" [name]="member.name" [isMe]="member.isMe" />
     }

@@ -64,6 +64,19 @@ export class Shell {
       icon: 'lucideBuilding2',
       permission: 'settings.manage',
     },
+    // Team setup in the order a new company fills it in: the labels and accesses first, then teams and people.
+    {
+      label: 'Designations',
+      path: '/team-setup/designations',
+      icon: 'lucideIdCard',
+      permission: 'designations.manage',
+    },
+    {
+      label: 'Roles',
+      path: '/team-setup/roles',
+      icon: 'lucideShieldCheck',
+      permission: 'roles.manage',
+    },
     {
       label: 'Teams',
       path: '/team-setup/teams',
@@ -75,18 +88,6 @@ export class Shell {
       path: '/team-setup/members',
       icon: 'lucideContact',
       permission: 'members.view',
-    },
-    {
-      label: 'Roles',
-      path: '/team-setup/roles',
-      icon: 'lucideShieldCheck',
-      permission: 'roles.manage',
-    },
-    {
-      label: 'Designations',
-      path: '/team-setup/designations',
-      icon: 'lucideIdCard',
-      permission: 'designations.manage',
     },
     {
       label: 'Deals',

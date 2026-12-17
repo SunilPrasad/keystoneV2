@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { DayOfWeek } from '../../shared/calendar';
 import {
   AddMemberRequest,
+  MemberAccess,
   MemberDetail,
   MemberWeeklyOffChoice,
   Members,
@@ -54,6 +55,20 @@ export class MembersApi {
   /** Out of the company from next month; this month still counts them. */
   removeFromCompany(memberId: string): Observable<MemberDetail> {
     return this.http.post<MemberDetail>(`/api/members/${memberId}/remove`, null);
+  }
+
+  /** REQ-SETUP-005: emails a one-time link; sending again replaces the earlier link. */
+  invite(memberId: string): Observable<MemberAccess> {
+    return this.http.post<MemberAccess>(`/api/members/${memberId}/invitation`, null);
+  }
+
+  cancelInvitation(memberId: string): Observable<MemberAccess> {
+    return this.http.delete<MemberAccess>(`/api/members/${memberId}/invitation`);
+  }
+
+  /** REQ-SETUP-005 AC-7: inactive members can't sign in. */
+  setActive(memberId: string, active: boolean): Observable<MemberAccess> {
+    return this.http.put<MemberAccess>(`/api/members/${memberId}/active`, { active });
   }
 
   changeWeeklyOff(

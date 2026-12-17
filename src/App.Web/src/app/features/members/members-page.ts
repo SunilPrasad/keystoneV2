@@ -28,9 +28,12 @@ import { Option, monthLabel, upcomingMonths } from '../../shared/calendar';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
 import { PageHeader } from '../../shared/ui/page-header';
 import { DesignationField } from './designation-field';
+import { MemberSignInSummary } from './member-sign-in-summary';
+import { invitationSentText } from './sign-in-format';
+import { SuccessAlert } from '../../shared/ui/success-alert';
 import { money } from './member-format';
 import { MembersApi } from './members.api';
-import { MemberRow, Members } from './members.models';
+import { MemberRow, Members, toSignIn } from './members.models';
 import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-fields';
 
 /** REQ-SETUP-003: Team setup › Members. What each member sees follows their permissions; the API decides. */
@@ -49,6 +52,8 @@ import { RosterLineFields, rosterLineForm, toLineRequest } from './roster-line-f
     PageHeader,
     RosterLineFields,
     DesignationField,
+    MemberSignInSummary,
+    SuccessAlert,
   ],
   providers: [
     provideIcons({ lucideCircleAlert, lucideTriangleAlert, lucideUserPlus, lucideUsers }),
@@ -140,6 +145,8 @@ export class MembersPage implements OnInit {
   protected readonly removing = signal<'pod' | 'company' | null>(null);
   protected readonly removeResult = signal<string | null>(null);
   protected readonly removeErrors = signal<string[]>([]);
+  /** The member being invited from the list, if any. */
+  protected readonly inviting = signal<string | null>(null);
 
   protected canSelect(member: MemberRow): boolean {
     return member.canManage && !member.isMe;
@@ -202,6 +209,31 @@ export class MembersPage implements OnInit {
 
   protected cancelRemove(): void {
     if (!this.busy()) this.removing.set(null);
+  }
+
+  /** REQ-SETUP-005: invite from the list; the row shows the new status. */
+  protected async invite(member: MemberRow): Promise<void> {
+    this.inviting.set(member.id);
+    this.removeResult.set(null);
+    this.removeErrors.set([]);
+    try {
+      const access = await firstValueFrom(this.api.invite(member.id));
+      this.screen.update((screen) =>
+        screen === null
+          ? screen
+          : {
+              ...screen,
+              members: screen.members.map((row) =>
+                row.id === member.id ? { ...row, signIn: toSignIn(access) } : row,
+              ),
+            },
+      );
+      this.removeResult.set(invitationSentText(member.name, member.email, access));
+    } catch (error) {
+      this.removeErrors.set([problemMessage(error)]);
+    } finally {
+      this.inviting.set(null);
+    }
   }
 
   protected async confirmRemove(): Promise<void> {

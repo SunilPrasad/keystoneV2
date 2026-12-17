@@ -58,4 +58,17 @@ describe('Shell', () => {
     expect(element.querySelector('a[href="/team-setup/roles"]')).not.toBeNull();
     expect(element.querySelector('a[href="/team-setup/designations"]')).not.toBeNull();
   });
+
+  it('lists Team setup as Company, Designations, Roles, Teams, Members', async () => {
+    const element = await render({
+      'settings.manage': 'Company',
+      'designations.manage': 'Company',
+      'roles.manage': 'Company',
+      'organisation.manage': 'Company',
+      'members.view': 'Company',
+    });
+
+    const links = [...element.querySelectorAll('aside a')].map((link) => link.textContent?.trim());
+    expect(links).toEqual(['Company', 'Designations', 'Roles', 'Teams', 'Members']);
+  });
 });

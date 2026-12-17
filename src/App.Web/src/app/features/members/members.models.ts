@@ -22,6 +22,36 @@ export interface MemberRow {
   weeklyOffDay: DayOfWeek | null;
   isMe: boolean;
   canManage: boolean;
+  signIn: MemberSignIn;
+}
+
+/** REQ-SETUP-005: where a member stands with signing in. */
+export type LoginStatus = 'NotInvited' | 'Invited' | 'Expired' | 'Joined';
+
+export interface MemberSignIn {
+  isActive: boolean;
+  status: LoginStatus;
+  lastSignInAt: string | null;
+  /** While a link is pending or just expired. */
+  invitationExpiresAt: string | null;
+}
+
+/** The API's answer to inviting, cancelling or the Active switch. */
+export interface MemberAccess {
+  memberId: string;
+  status: LoginStatus;
+  isActive: boolean;
+  lastSignInAt: string | null;
+  invitationExpiresAt: string | null;
+}
+
+export function toSignIn(access: MemberAccess): MemberSignIn {
+  return {
+    isActive: access.isActive,
+    status: access.status,
+    lastSignInAt: access.lastSignInAt,
+    invitationExpiresAt: access.invitationExpiresAt,
+  };
 }
 
 export type MemberChangeKind =
@@ -69,6 +99,8 @@ export interface Members {
   pods: PodSummary[];
   teams: TeamOption[];
   designations: DesignationOption[];
+  /** REQ-SETUP-005 AC-1: may send invitations and use the Active switch. */
+  canManageLogins: boolean;
 }
 
 /** REQ-SETUP-008: for the designation picker. */
@@ -111,6 +143,8 @@ export interface MemberDetail {
   history: RosterLine[];
   changes: MemberChange[];
   warnings: string[];
+  signIn: MemberSignIn;
+  canManageLogins: boolean;
 }
 
 export interface RosterLineRequest {
